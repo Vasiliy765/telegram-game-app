@@ -2577,14 +2577,23 @@ body.tictactoe-active #view-tictactoe.active {
     font-size: 10px;
   }
 }
-/* Єдиний фон головного екрану без чорного квадрата */
-body,
-#app,
-.views,
-#view-home,
-#view-home.active,
-.home-wrapper {
-  background: #0f0f13 !important;
-  box-shadow: none !important;
+/* Заголовок ІГРОВИЙ ЦЕНТР по центру */
+.page-title,
+.page-heading {
+  display: block !important;
+  text-align: center !important;
+  width: 100% !important;
+}
+
+/* Прибираємо чорний квадрат навколо блоку активних квестів */
+.daily-quests-section,
+.daily-quests-card,
+.daily-quests-widget,
+.home-quests,
+#daily-quests-container {
+  background: transparent !important;
   border: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
