@@ -8,6 +8,7 @@ const { Bot } = require('node-telegram-bot-api');
 const { run } = require('node-telegram-bot-api/node');
 const admin = require('firebase-admin');
 const { NpcSystem } = require('./npc-system');
+const { getSnowballBalanceLine, handleSnowballRp } = require('./snowballs-event');
 
 const BOT_TOKEN = [
   process.env.BOT_TOKEN,
@@ -322,6 +323,7 @@ async function processRpAction(message) {
   const giftMatch = text.match(/^подар(?:ити|увати)\s+(\d+)\s+діамант(?:а|и|ів)?$/u);
   const action = RP_ACTIONS.get(text);
   const isRobbery = text === 'пограбувати';
+  if (await handleSnowballRp({ message, text, db, users, ensureUser, telegramId, displayName, escapeHtml, isGroupRpEnabled, sendMessage })) return true;
   if (!action && !giftMatch && !isRobbery) return false;
   let rpEnabled;
   try {
@@ -653,7 +655,7 @@ async function sendBalance(chatId, user) {
   await sendMessage(
     chatId,
     `🪙 Баланс ${escapeHtml(displayName(user))}: <b>${formatCoins(snapshot.get('balance') || 0)}</b> монет\n`
-      + `💎 Діаманти: <b>${formatCoins(snapshot.get('diamonds') || 0)}</b>${vipStatus}`,
+      + 💎 Діаманти: <b>${formatCoins(snapshot.get('diamonds') || 0)}</b>${getSnowballBalanceLine(snapshot, formatCoins)}${vipStatus},
     { parse_mode: 'HTML' },
   );
 }
