@@ -459,7 +459,7 @@ async function processRpAction(message) {
     await sendMessage(message.chat.id, `Для цієї спроби потрібно щонайменше ${need} 🪙.`);
   } else if (result.status === 'success') {
     const activeSkin = await getActiveRpSkinForCommand(users, telegramId(message.from), text);
-    const extra =  (+${result.amount} 🪙${result.fee ? , витрачено ${result.fee} 🪙 : ''});
+    const extra = ' (+' + result.amount + ' 🪙' + (result.fee ? ', витрачено ' + result.fee + ' 🪙' : '') + ')';
     if (activeSkin) {
       await sendPhoto({
         chat_id: message.chat.id,
