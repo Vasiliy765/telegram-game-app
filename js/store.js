@@ -3,11 +3,14 @@ window.Store = (() => {
   const $ = (id) => document.getElementById(id);
   const DEFAULT_SKIN = 'classic-red';
   const DEFAULT_SHOP_PRICING = window.DEFAULT_SHOP_PRICING;
+  const WINTER_EVENT_END_MS = Date.parse('2027-01-05T23:59:59+02:00');
+
   const EXCHANGES = [
     { diamonds: 10, coins: 150 },
     { diamonds: 50, coins: 850, bonus: '+13%' },
     { diamonds: 100, coins: 2000, bonus: '+33%' },
   ];
+
   const SKINS = [
     { key: DEFAULT_SKIN, name: 'Класичний червоний', desc: 'Безкоштовна класика', cost: 0 },
     { key: 'neon', name: 'Кіберпанк Неон', desc: 'Енергія нічного міста', cost: 200, currency: 'balance' },
@@ -15,28 +18,66 @@ window.Store = (() => {
     { key: 'spy', name: 'Тінь Шпигуна', desc: 'Загадковий агентський стиль', cost: 35, currency: 'diamonds' },
     { key: 'emerald', name: 'Королівський Смарагд', desc: 'Смарагдова колода королів', cost: 50, currency: 'diamonds' },
   ];
+
+  const RP_NY_SKINS = [
+    { id: 'rp_hit_ny', action: 'вдарити', name: 'Новорічний хук 🥊', desc: 'Для РП-дії «Вдарити»', cost: 25, image: 'skins/rp/rp_hit_ny.png' },
+    { id: 'rp_thanks_ny', action: 'дякую', name: 'Тепле серденько ❤️', desc: 'Для РП-дії «Дякую»', cost: 15, image: 'skins/rp/rp_thanks_ny.png' },
+    { id: 'rp_rob_ny', action: 'пограбувати', name: 'Святковий грабіж 💰', desc: 'Для РП-дії «Пограбувати»', cost: 30, image: 'skins/rp/rp_rob_ny.png' },
+    { id: 'rp_splash_ny', action: 'облити', name: 'Крижане відро 🪣', desc: 'Для РП-дії «Облити»', cost: 20, image: 'skins/rp/rp_splash_ny.png' },
+    { id: 'rp_kiss_ny', action: 'поцілувати', name: 'Зимовий поцілунок 😘', desc: 'Для РП-дії «Поцілувати»', cost: 20, image: 'skins/rp/rp_kiss_ny.png' },
+    { id: 'rp_hug_ny', action: 'обійняти', name: 'Сніжні обійми 🤗', desc: 'Для РП-дії «Обійняти»', cost: 15, image: 'skins/rp/rp_hug_ny.png' },
+  ];
+
   const VIP_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
   let state = {
     balance: 0,
     diamonds: 0,
+    snowballs: 0,
     ownedSkins: [DEFAULT_SKIN],
     activeSkin: DEFAULT_SKIN,
+    ownedRpSkins: [],
+    activeRpSkins: {},
     vipUntil: 0,
     shopPricing: { ...DEFAULT_SHOP_PRICING },
   };
   let busy = false;
   let actionStatus = '';
 
+  function isWinterActive() {
+    return Date.now() <= WINTER_EVENT_END_MS;
+  }
+
   function syncFromAppState() {
     const appState = window.APP_STATE || {};
     state = {
       balance: Math.round(Number(appState.balance) || 0),
       diamonds: Number(appState.diamonds) || 0,
+      snowballs: Math.round(Number(appState.snowballs) || 0),
       ownedSkins: Array.isArray(appState.ownedSkins) ? appState.ownedSkins : [DEFAULT_SKIN],
       activeSkin: appState.activeSkin || DEFAULT_SKIN,
+      ownedRpSkins: Array.isArray(appState.ownedRpSkins) ? appState.ownedRpSkins : [],
+      activeRpSkins: (appState.activeRpSkins && typeof appState.activeRpSkins === 'object') ? appState.activeRpSkins : {},
       vipUntil: Number(appState.vipUntil) || 0,
       shopPricing: { ...DEFAULT_SHOP_PRICING, ...appState.shopPricing },
     };
+  }
+
+  async function refreshSnowballsFromFirestore() {
+    try {
+      if (typeof window.getCurrentUserDocumentRef !== 'function') return;
+      const userRef = await window.getCurrentUserDocumentRef();
+      const snap = await userRef.get();
+      if (snap.exists) {
+        state.snowballs = Math.round(Number(snap.get('snowballs')) || 0);
+        if (Array.isArray(snap.get('ownedRpSkins'))) state.ownedRpSkins = snap.get('ownedRpSkins');
+        if (snap.get('activeRpSkins') && typeof snap.get('activeRpSkins') === 'object') {
+          state.activeRpSkins = snap.get('activeRpSkins');
+        }
+        renderRpSkins();
+      }
+    } catch (e) {
+      console.error('Failed to load snowballs state:', e);
+    }
   }
 
   function readShopPricing(value = {}) {
@@ -86,6 +127,7 @@ window.Store = (() => {
       window.dispatchEvent(new CustomEvent('usershopprofilechange', { detail: result }));
     }
     renderSkins();
+    renderRpSkins();
     renderVip();
   }
 
@@ -211,6 +253,82 @@ window.Store = (() => {
     }
   }
 
+  async function buyOrToggleRpSkin(skinId) {
+    if (busy) return;
+    const skin = RP_NY_SKINS.find((item) => item.id === skinId);
+    if (!skin) return;
+
+    busy = true;
+    setActionStatus(`Оновлюємо скін «${skin.name}»…`, 'store-rp-skins-status');
+    renderRpSkins();
+
+    try {
+      const result = await runUserTransaction(async (transaction, userRef) => {
+        const snapshot = await transaction.get(userRef);
+        if (!snapshot.exists) throw new Error('Профіль Firestore не знайдено.');
+
+        const ownedRpSkins = Array.isArray(snapshot.get('ownedRpSkins')) ? snapshot.get('ownedRpSkins') : [];
+        const rawActive = snapshot.get('activeRpSkins');
+        const activeRpSkins = (rawActive && typeof rawActive === 'object') ? { ...rawActive } : {};
+        const alreadyOwned = ownedRpSkins.includes(skinId);
+
+        if (!alreadyOwned) {
+          if (!isWinterActive()) {
+            throw new Error('Новорічний івент завершився 05.01.2027. Нові скіни більше не продаються.');
+          }
+          const currentSnowballs = Math.round(Number(snapshot.get('snowballs')) || 0);
+          if (currentSnowballs < skin.cost) {
+            throw new Error(`Недостатньо сніжок! Потрібно ${skin.cost} ❄️ (у вас ${currentSnowballs} ❄️).`);
+          }
+          const newSnowballs = currentSnowballs - skin.cost;
+          const newOwned = [...new Set([...ownedRpSkins, skinId])];
+          activeRpSkins[skin.action] = skinId;
+
+          transaction.update(userRef, {
+            snowballs: newSnowballs,
+            ownedRpSkins: newOwned,
+            activeRpSkins,
+          });
+          return {
+            snowballs: newSnowballs,
+            ownedRpSkins: newOwned,
+            activeRpSkins,
+            msg: `Скін «${skin.name}» куплено та увімкнено!`,
+          };
+        }
+
+        const isCurrentlyActive = activeRpSkins[skin.action] === skinId;
+        if (isCurrentlyActive) {
+          delete activeRpSkins[skin.action];
+        } else {
+          activeRpSkins[skin.action] = skinId;
+        }
+        transaction.update(userRef, { activeRpSkins });
+        return {
+          snowballs: Math.round(Number(snapshot.get('snowballs')) || 0),
+          ownedRpSkins,
+          activeRpSkins,
+          msg: isCurrentlyActive
+            ? `Скін «${skin.name}» вимкнено (діє стандартна РП-дія).`
+            : `Скін «${skin.name}» активовано!`,
+        };
+      });
+
+      state.snowballs = result.snowballs;
+      state.ownedRpSkins = result.ownedRpSkins;
+      state.activeRpSkins = result.activeRpSkins;
+      setActionStatus(result.msg, 'store-rp-skins-status');
+      toast(result.msg);
+    } catch (error) {
+      console.error('Unable to purchase or toggle RP skin.', error);
+      setActionStatus(error.message || 'Не вдалося оновити РП-скін.', 'store-rp-skins-status');
+      toast(error.message || 'Не вдалося оновити РП-скін.');
+    } finally {
+      busy = false;
+      renderRpSkins();
+    }
+  }
+
   async function buyVip() {
     if (busy) return;
     busy = true;
@@ -308,6 +426,58 @@ window.Store = (() => {
     });
   }
 
+  function renderRpSkins() {
+    const snowEl = $('store-snowballs');
+    if (snowEl) snowEl.textContent = state.snowballs;
+
+    const container = $('store-rp-skins');
+    if (!container) return;
+    container.replaceChildren();
+
+    const winterOpen = isWinterActive();
+
+    RP_NY_SKINS.forEach((skin) => {
+      const owned = state.ownedRpSkins.includes(skin.id);
+      const active = state.activeRpSkins[skin.action] === skin.id;
+
+      if (!winterOpen && !owned) return;
+
+      const card = document.createElement('article');
+      card.className = `skin-card${active ? ' active' : ''}`;
+
+      const preview = document.createElement('div');
+      preview.className = 'skin-preview';
+      preview.style.backgroundImage = `url("${skin.image}")`;
+      preview.style.backgroundSize = 'cover';
+      preview.style.backgroundPosition = 'center';
+      preview.style.borderRadius = '10px';
+
+      const info = document.createElement('div');
+      info.className = 'skin-info';
+      const name = document.createElement('h4');
+      name.textContent = skin.name;
+      const description = document.createElement('p');
+      description.textContent = active
+        ? `${skin.desc} · увімкнено`
+        : owned ? `${skin.desc} · куплено` : skin.desc;
+      info.append(name, description);
+
+      const button = document.createElement('button');
+      button.className = 'skin-btn';
+      button.type = 'button';
+      button.disabled = busy;
+      button.textContent = active
+        ? 'Активне ✓'
+        : owned
+          ? 'Увімкнути'
+          : `${skin.cost} ❄️`;
+
+      button.addEventListener('click', () => { void buyOrToggleRpSkin(skin.id); });
+      card.append(preview, info, button);
+      container.appendChild(card);
+    });
+  }
+
   function renderVip() {
     const status = $('store-vip-status');
     const button = $('store-vip-buy');
@@ -328,7 +498,9 @@ window.Store = (() => {
     syncFromAppState();
     renderExchangeButtons();
     renderSkins();
+    renderRpSkins();
     renderVip();
+    void refreshSnowballsFromFirestore();
   }
 
   function getSkinCatalog() {
@@ -365,5 +537,5 @@ window.Store = (() => {
     }
   });
 
-  return { init, exchangeDiamonds, buyOrSelectSkin, buyVip, getSkinCatalog };
+  return { init, exchangeDiamonds, buyOrSelectSkin, buyOrToggleRpSkin, buyVip, getSkinCatalog };
 })();
