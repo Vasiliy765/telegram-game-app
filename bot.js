@@ -8,7 +8,7 @@ const { Bot } = require('node-telegram-bot-api');
 const { run } = require('node-telegram-bot-api/node');
 const admin = require('firebase-admin');
 const { NpcSystem } = require('./npc-system');
-const { getSnowballBalanceLine, handleSnowballRp } = require('./js/snowballs-event');
+const { getSnowballBalanceLine, getActiveRpSkinForCommand, handleSnowballRp } = require('./js/snowballs-event');
 
 const BOT_TOKEN = [
   process.env.BOT_TOKEN,
@@ -339,7 +339,17 @@ async function processRpAction(message) {
   const targetName = escapeHtml(displayName(target));
 
   if (action) {
-    await sendMessage(message.chat.id, action(senderName, targetName), { parse_mode: 'HTML' });
+    const activeSkin = await getActiveRpSkinForCommand(users, telegramId(message.from), text);
+    if (activeSkin) {
+      await sendPhoto({
+        chat_id: message.chat.id,
+        photo: activeSkin.image,
+        caption: activeSkin.caption(senderName, targetName),
+        parse_mode: 'HTML',
+      });
+    } else {
+      await sendMessage(message.chat.id, action(senderName, targetName), { parse_mode: 'HTML' });
+    }
     return true;
   }
 
@@ -448,11 +458,22 @@ async function processRpAction(message) {
     const need = result.fee + result.fine;
     await sendMessage(message.chat.id, `Для цієї спроби потрібно щонайменше ${need} 🪙.`);
   } else if (result.status === 'success') {
-    await sendMessage(
-      message.chat.id,
-      `🥷💰 <b>${senderName}</b> успішно пограбував(ла) <b>${targetName}</b> і забрав(ла) ${result.amount} 🪙!${result.fee ? ` (витрачено ${result.fee} 🪙)` : ''}`,
-      { parse_mode: 'HTML' },
-    );
+    const activeSkin = await getActiveRpSkinForCommand(users, telegramId(message.from), text);
+    const extra =  (+${result.amount} 🪙${result.fee ? , витрачено ${result.fee} 🪙 : ''});
+    if (activeSkin) {
+      await sendPhoto({
+        chat_id: message.chat.id,
+        photo: activeSkin.image,
+        caption: activeSkin.caption(senderName, targetName, extra),
+        parse_mode: 'HTML',
+      });
+    } else {
+      await sendMessage(
+        message.chat.id,
+        🥷💰 <b>${senderName}</b> успішно пограбував(ла) <b>${targetName}</b> і забрав(ла) ${result.amount} 🪙!${result.fee ?  (витрачено ${result.fee} 🪙) : ''},
+        { parse_mode: 'HTML' },
+      );
+    }
   } else {
     await sendMessage(
       message.chat.id,
