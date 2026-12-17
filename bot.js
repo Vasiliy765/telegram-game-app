@@ -8,7 +8,7 @@ const { Bot } = require('node-telegram-bot-api');
 const { run } = require('node-telegram-bot-api/node');
 const admin = require('firebase-admin');
 const { NpcSystem } = require('./npc-system');
-const { getSnowballBalanceLine, handleSnowballRp } = require('./snowballs-event');
+const { getSnowballBalanceLine, handleSnowballRp } = require('./js/snowballs-event');
 
 const BOT_TOKEN = [
   process.env.BOT_TOKEN,
