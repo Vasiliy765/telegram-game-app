@@ -1,0 +1,240 @@
+/* ==== Щоденні завдання (Daily Quests) — стиль BloodNexus ==== */
+.dq-section {
+  margin: 14px 0 18px;
+}
+
+.dq-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+
+.dq-heading {
+  color: #8f939e;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dq-all-link {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #e45a6d;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dq-list {
+  display: grid;
+  gap: 8px;
+}
+
+.dq-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 13px;
+  background: #1c1d21;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.dq-card.ready {
+  border-color: rgba(228, 90, 109, 0.65);
+  background: linear-gradient(140deg, #281d21, #1c1d21 75%);
+}
+
+.dq-card.claimed {
+  opacity: 0.55;
+}
+
+.dq-target-badge {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(228, 90, 109, 0.14);
+}
+
+.dq-target-ring {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 2px solid #d13a50;
+  border-radius: 50%;
+}
+
+.dq-target-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e45a6d;
+}
+
+.dq-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.dq-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dq-title {
+  overflow: hidden;
+  color: #f3f4f6;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dq-tag {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #a1a6b3;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.dq-subicon {
+  flex: 0 0 auto;
+  font-size: 11px;
+}
+
+.dq-bar {
+  width: 100%;
+  height: 4px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dq-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #d13a50;
+  transition: width 220ms ease;
+}
+
+.dq-side {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.dq-progress-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.dq-count {
+  color: #e5e7eb;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.dq-reward {
+  color: #5eead4;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dq-claim-btn {
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid #e14459;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #d13a50, #a91e34);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dq-claim-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dq-claimed-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(94, 234, 212, 0.14);
+  color: #5eead4;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ==== Окрема сторінка «Квести» ==== */
+.dq-page {
+  padding: 4px 0 24px;
+}
+
+.dq-page-topbar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.dq-back-btn {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #f3f4f6;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.dq-page-hero {
+  margin-bottom: 20px;
+}
+
+.dq-page-title {
+  margin: 0 0 4px;
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.dq-page-subtitle {
+  margin: 0;
+  color: #8f939e;
+  font-size: 13px;
+}
+
+.dq-groups {
+  display: grid;
+  gap: 20px;
+}
+
+.dq-group-title {
+  margin: 0 0 10px;
+  color: #8f939e;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
