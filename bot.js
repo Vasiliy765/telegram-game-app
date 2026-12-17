@@ -654,8 +654,8 @@ async function sendBalance(chatId, user) {
     : '';
   await sendMessage(
     chatId,
-    `🪙 Баланс ${escapeHtml(displayName(user))}: <b>${formatCoins(snapshot.get('balance') || 0)}</b> монет\n`
-      + 💎 Діаманти: <b>${formatCoins(snapshot.get('diamonds') || 0)}</b>${getSnowballBalanceLine(snapshot, formatCoins)}${vipStatus},
+    '🪙 Баланс ' + escapeHtml(displayName(user)) + ': <b>' + formatCoins(snapshot.get('balance') || 0) + '</b> монет\n'
+      + '💎 Діаманти: <b>' + formatCoins(snapshot.get('diamonds') || 0) + '</b>' + getSnowballBalanceLine(snapshot, formatCoins) + vipStatus,
     { parse_mode: 'HTML' },
   );
 }
