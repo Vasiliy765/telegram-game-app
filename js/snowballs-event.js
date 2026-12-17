@@ -1,6 +1,7 @@
 /* ==== Зимовий івент: Сніжки та Новорічні скіни РП-дій (до 05.01.2027 23:59) ==== */
 const path = require('path');
 const fs = require('fs');
+const { InputFile } = require('node-telegram-bot-api');
 const SNOWBALL_COOLDOWN_MS = 30 * 60 * 1000;
 const WINTER_EVENT_END_MS = Date.parse('2027-01-05T23:59:59+02:00');
 const SKINS_DIR = path.join(__dirname, '..', 'skins', 'rp');
@@ -27,7 +28,6 @@ const RP_SKIN_CONFIG = {
     caption: (from, to) => '😘❄️ <b>' + from + '</b> послав(ла) гарячий новорічний поцілунок <b>' + to + '</b>!',
   },
   rp_hug_ny: {
-    imageFile: 'rp_hug_ny.png',
     fileName: 'rp_hug_ny.png',
     caption: (from, to) => '🤗❄️ <b>' + from + '</b> тепло по-святковому обійняв(ла) <b>' + to + '</b>!',
   },
@@ -68,11 +68,8 @@ async function getActiveRpSkinForCommand(users, userId, commandText) {
     const cfg = skinId ? RP_SKIN_CONFIG[skinId] : null;
     if (!cfg) return null;
     const filePath = path.join(SKINS_DIR, cfg.fileName);
-    const buffer = fs.readFileSync(filePath);
-    const blob = new Blob([buffer], { type: 'image/png' });
-    blob.name = cfg.fileName;
     return {
-      image: blob,
+      image: new InputFile(fs.createReadStream(filePath), cfg.fileName),
       caption: cfg.caption,
     };
   } catch (e) {
