@@ -1,38 +1,42 @@
-/* ==== Щоденні завдання (Daily Quests) ==== */
+/* ==== Щоденні завдання (Daily Quests) — стиль BloodNexus ==== */
 window.DailyQuests = (() => {
-  const QUEST_DEFINITIONS = [
+  const STORAGE_PREFIX = 'tga_daily_quests_v2_';
+  const QUESTS = [
     {
-      id: 'play_any_3',
+      id: 'play_3',
       title: 'Зіграти 3 будь-які партії',
       target: 3,
       reward: 50,
-      icon: '🎯',
+      badge: 'Щоденні',
+      subIcon: '🎲',
     },
     {
-      id: 'win_any_1',
+      id: 'win_1',
       title: 'Здобути 1 перемогу в грі',
       target: 1,
       reward: 50,
-      icon: '🏆',
+      badge: 'Щоденні',
+      subIcon: '🏆',
     },
     {
-      id: 'big_stake_1',
+      id: 'stake_50',
       title: 'Зіграти зі ставкою від 50 🪙',
       target: 1,
       reward: 50,
-      icon: '💰',
+      badge: 'Щоденні',
+      subIcon: '🪙',
     },
     {
-      id: 'online_match_1',
+      id: 'online_1',
       title: 'Зіграти 1 онлайн-матч',
       target: 1,
       reward: 50,
-      icon: '🌐',
+      badge: 'Щоденні',
+      subIcon: '🌐',
     },
   ];
 
-  const STORAGE_KEY = 'tga_daily_quests_v1';
-  let state = null;
+  const trackedMatches = new Map();
   let claimingId = null;
 
   function todayKey() {
@@ -43,236 +47,311 @@ window.DailyQuests = (() => {
     return `${y}-${m}-${d}`;
   }
 
-  function freshState() {
-    const progress = {};
-    const claimed = {};
-    QUEST_DEFINITIONS.forEach((q) => {
-      progress[q.id] = 0;
-      claimed[q.id] = false;
-    });
-    return { date: todayKey(), progress, claimed };
+  function userKey() {
+    const tgId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+    return `${STORAGE_PREFIX}${tgId || 'local'}_${todayKey()}`;
   }
 
-  function loadLocal() {
+  function loadState() {
     try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (raw && raw.date === todayKey() && raw.progress && raw.claimed) {
-        const base = freshState();
-        QUEST_DEFINITIONS.forEach((q) => {
-          base.progress[q.id] = Math.min(q.target, Math.max(0, Math.round(Number(raw.progress[q.id]) || 0)));
-          base.claimed[q.id] = Boolean(raw.claimed[q.id]);
-        });
-        return base;
+      const raw = localStorage.getItem(userKey());
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
       }
     } catch (_) {}
-    return freshState();
+    return {
+      progress: { play_3: 0, win_1: 0, stake_50: 0, online_1: 0 },
+      claimed: {},
+    };
   }
 
-  function saveLocal() {
+  function saveState(state) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(userKey(), JSON.stringify(state));
     } catch (_) {}
   }
 
-  async function syncToFirestore() {
-    try {
-      if (typeof window.getCurrentUserDocumentRef !== 'function') return;
-      const userRef = await window.getCurrentUserDocumentRef();
-      await userRef.set({ dailyQuests: state }, { merge: true });
-    } catch (_) {}
+  function isCompleted(quest, state) {
+    return (Number(state.progress?.[quest.id]) || 0) >= quest.target;
   }
 
-  function ensureToday() {
-    if (!state || state.date !== todayKey()) {
-      state = loadLocal();
-      saveLocal();
-    }
-  }
-
-  function recordMatch({ stake = 0, won = false, online = false } = {}) {
-    ensureToday();
+  function recordMatch(matchId, { stake = 0, payout = 0, online = false } = {}) {
+    if (!matchId) return;
+    const state = loadState();
     let changed = false;
 
-    const add = (id, amount = 1) => {
-      const def = QUEST_DEFINITIONS.find((q) => q.id === id);
-      if (!def || state.claimed[id]) return;
-      const next = Math.min(def.target, (state.progress[id] || 0) + amount);
-      if (next !== state.progress[id]) {
+    const add = (id, inc = 1) => {
+      const q = QUESTS.find((item) => item.id === id);
+      if (!q || state.claimed?.[id]) return;
+      const prev = Number(state.progress?.[id]) || 0;
+      const next = Math.min(q.target, prev + inc);
+      if (next !== prev) {
         state.progress[id] = next;
         changed = true;
       }
     };
 
-    add('play_any_3', 1);
-    if (won) add('win_any_1', 1);
-    if (Number(stake) >= 50) add('big_stake_1', 1);
-    if (online) add('online_match_1', 1);
+    add('play_3', 1);
+    if (payout > stake || (stake === 0 && payout > 0)) add('win_1', 1);
+    if (stake >= 50) add('stake_50', 1);
+    if (online) add('online_1', 1);
 
     if (changed) {
-      saveLocal();
+      saveState(state);
       render();
-      void syncToFirestore();
     }
   }
 
-  async function claim(questId) {
-    ensureToday();
-    if (claimingId || window.APP_STATE?.isBanned) return;
-    const def = QUEST_DEFINITIONS.find((q) => q.id === questId);
-    if (!def) return;
-    if ((state.progress[questId] || 0) < def.target || state.claimed[questId]) return;
+  function hookWagers() {
+    if (typeof window.beginUserWager === 'function' && !window.beginUserWager.__dqHooked) {
+      const origBegin = window.beginUserWager;
+      const wrappedBegin = function (matchId, stake) {
+        const ok = origBegin.apply(this, arguments);
+        if (ok && matchId) {
+          trackedMatches.set(matchId, { stake: Number(stake) || 0, settled: false });
+        }
+        return ok;
+      };
+      wrappedBegin.__dqHooked = true;
+      window.beginUserWager = wrappedBegin;
+    }
 
-    claimingId = questId;
+    if (typeof window.settleUserWager === 'function' && !window.settleUserWager.__dqHooked) {
+      const origSettle = window.settleUserWager;
+      const wrappedSettle = function (matchId, payout = 0, opts = {}) {
+        const ok = origSettle.apply(this, arguments);
+        if (ok && matchId) {
+          const info = trackedMatches.get(matchId);
+          if (!info || !info.settled) {
+            const stake = info ? info.stake : 0;
+            trackedMatches.set(matchId, { stake, settled: true });
+            recordMatch(matchId, {
+              stake,
+              payout: Number(payout) || 0,
+              online: Boolean(opts?.online),
+            });
+          }
+        }
+        return ok;
+      };
+      wrappedSettle.__dqHooked = true;
+      window.settleUserWager = wrappedSettle;
+    }
+  }
+
+  async function claimQuest(id) {
+    if (claimingId) return;
+    const quest = QUESTS.find((item) => item.id === id);
+    if (!quest) return;
+    const state = loadState();
+    if (!isCompleted(quest, state) || state.claimed?.[id]) return;
+
+    claimingId = id;
     render();
     try {
-      let rewarded = false;
-      if (typeof window.getCurrentUserDocumentRef === 'function' && window.firebase?.firestore) {
-        const userRef = await window.getCurrentUserDocumentRef();
-        const firestore = window.firebase.firestore();
-        const result = await firestore.runTransaction(async (transaction) => {
-          const snap = await transaction.get(userRef);
-          if (!snap.exists) throw new Error('Профіль не знайдено.');
-          const remoteQuests = snap.get('dailyQuests');
-          if (remoteQuests?.date === todayKey() && remoteQuests?.claimed?.[questId]) {
-            return { alreadyClaimed: true, balance: window.parseNum(snap.get('balance')) };
-          }
-          const currentBalance = window.parseNum(snap.get('balance'));
-          const nextBalance = Math.round(currentBalance + def.reward);
-          const nextQuests = {
-            ...state,
-            claimed: { ...state.claimed, [questId]: true },
-          };
-          transaction.update(userRef, {
-            balance: nextBalance,
-            dailyQuests: nextQuests,
-            updatedAt: Date.now(),
-          });
-          return { alreadyClaimed: false, balance: nextBalance };
-        });
-
-        state.claimed[questId] = true;
-        saveLocal();
-        if (!result.alreadyClaimed) {
-          if (typeof window.applyRemoteUserStoreState === 'function') {
-            window.applyRemoteUserStoreState({ balance: result.balance }, 'daily-quest');
-          } else if (typeof window.updateUserBalance === 'function') {
-            window.updateUserBalance(def.reward);
-          }
-          rewarded = true;
-        }
-      } else if (typeof window.updateUserBalance === 'function') {
-        state.claimed[questId] = true;
-        saveLocal();
-        window.updateUserBalance(def.reward);
-        rewarded = true;
+      if (typeof window.updateUserBalance === 'function') {
+        const ok = window.updateUserBalance(quest.reward);
+        if (!ok) throw new Error('Не вдалося нарахувати нагороду.');
       }
-
-      if (rewarded) {
-        window.TWA?.haptic?.();
-        window.TWA?.toast?.(`🎁 Нагорода отримана: +${def.reward} 🪙`);
-      }
+      state.claimed ||= {};
+      state.claimed[id] = true;
+      saveState(state);
+      window.TWA?.haptic?.();
+      window.TWA?.toast?.(`🎉 Отримано +${quest.reward} 🪙!`);
     } catch (error) {
       console.error('Daily quest claim error:', error);
-      window.TWA?.toast?.(error.message || 'Не вдалося забрати нагороду');
+      window.TWA?.toast?.(error.message || 'Помилка отримання нагороди.');
     } finally {
       claimingId = null;
       render();
     }
   }
 
-  function ensureContainer() {
-    let section = document.getElementById('daily-quests-section');
-    if (section) return section;
-
-    const homeWrapper = document.querySelector('#view-home .home-wrapper');
-    const gameList = homeWrapper?.querySelector('.game-list');
-    if (!homeWrapper || !gameList) return null;
-
-    section = document.createElement('section');
-    section.id = 'daily-quests-section';
-    section.className = 'dq-section';
-    homeWrapper.insertBefore(section, gameList);
-    return section;
+  function targetIconMarkup() {
+    return `<span class="dq-target-badge" aria-hidden="true"><span class="dq-target-ring"><span class="dq-target-dot"></span></span></span>`;
   }
 
-  function render() {
-    ensureToday();
-    const section = ensureContainer();
-    if (!section) return;
+  function buildCard(quest, state, { detailed = false } = {}) {
+    const current = Math.min(quest.target, Number(state.progress?.[quest.id]) || 0);
+    const done = current >= quest.target;
+    const claimed = Boolean(state.claimed?.[quest.id]);
+    const pct = Math.round((current / quest.target) * 100);
 
-    const completedCount = QUEST_DEFINITIONS.filter(
-      (q) => (state.progress[q.id] || 0) >= q.target
-    ).length;
+    const card = document.createElement('article');
+    card.className = `dq-card${done && !claimed ? ' ready' : ''}${claimed ? ' claimed' : ''}`;
 
-    const cardsHtml = QUEST_DEFINITIONS.map((q) => {
-      const current = Math.min(q.target, state.progress[q.id] || 0);
-      const isDone = current >= q.target;
-      const isClaimed = Boolean(state.claimed[q.id]);
-      const pct = Math.round((current / q.target) * 100);
-      const isBusy = claimingId === q.id;
+    const metaRow = detailed
+      ? `<span class="dq-tag">${quest.badge}</span><span class="dq-subicon">${quest.subIcon}</span>`
+      : '';
 
-      let rightHtml = '';
-      if (isClaimed) {
-        rightHtml = `<span class="dq-claimed-badge">Отримано ✓</span>`;
-      } else if (isDone) {
-        rightHtml = `<button class="dq-claim-btn" type="button" data-dq-claim="${q.id}" ${isBusy ? 'disabled' : ''}>${isBusy ? '...' : `Забрати +${q.reward} 🪙`}</button>`;
-      } else {
-        rightHtml = `<div class="dq-progress-meta">
-          <span class="dq-count">${current}/${q.target}</span>
-          <span class="dq-reward">+${q.reward} 🪙</span>
+    let rightHtml = '';
+    if (claimed) {
+      rightHtml = `<span class="dq-claimed-badge">Отримано ✓</span>`;
+    } else if (done) {
+      rightHtml = `<button class="dq-claim-btn" type="button" data-dq-claim="${quest.id}" ${claimingId === quest.id ? 'disabled' : ''}>Забрати +${quest.reward} 🪙</button>`;
+    } else {
+      rightHtml = `
+        <div class="dq-progress-meta">
+          <span class="dq-count">${current}/${quest.target}</span>
+          <span class="dq-reward">+${quest.reward}</span>
         </div>`;
-      }
+    }
 
-      return `<article class="dq-card${isDone && !isClaimed ? ' ready' : ''}${isClaimed ? ' claimed' : ''}">
-        <div class="dq-icon">${q.icon}</div>
-        <div class="dq-body">
-          <div class="dq-title">${q.title}</div>
-          <div class="dq-bar"><span style="width:${pct}%"></span></div>
+    card.innerHTML = `
+      ${targetIconMarkup()}
+      <div class="dq-body">
+        <div class="dq-title-row">
+          <div class="dq-title">${quest.title}</div>
+          ${metaRow}
         </div>
-        <div class="dq-side">${rightHtml}</div>
-      </article>`;
-    }).join('');
+        <div class="dq-bar"><span style="width:${pct}%"></span></div>
+      </div>
+      <div class="dq-side">${rightHtml}</div>
+    `;
+
+    const btn = card.querySelector('[data-dq-claim]');
+    btn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      void claimQuest(quest.id);
+    });
+
+    return card;
+  }
+
+  function openQuestsView() {
+    ensureQuestsView();
+    if (typeof window.showView === 'function') {
+      window.showView('quests');
+    } else {
+      document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-quests'));
+    }
+    renderQuestsPage();
+  }
+
+  function closeQuestsView() {
+    if (typeof window.showView === 'function') {
+      window.showView('home');
+    } else {
+      document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-home'));
+    }
+    renderHomePreview();
+  }
+
+  function ensureQuestsView() {
+    const viewsContainer = document.getElementById('views');
+    if (!viewsContainer) return null;
+    let view = document.getElementById('view-quests');
+    if (!view) {
+      view = document.createElement('section');
+      view.id = 'view-quests';
+      view.className = 'view dq-page-view';
+      viewsContainer.appendChild(view);
+    }
+    return view;
+  }
+
+  function renderQuestsPage() {
+    const view = ensureQuestsView();
+    if (!view) return;
+    const state = loadState();
+
+    const inProgress = QUESTS.filter((q) => {
+      const p = Number(state.progress?.[q.id]) || 0;
+      return p > 0 || state.claimed?.[q.id];
+    });
+    const notStarted = QUESTS.filter((q) => {
+      const p = Number(state.progress?.[q.id]) || 0;
+      return p === 0 && !state.claimed?.[q.id];
+    });
+
+    view.innerHTML = `
+      <div class="dq-page">
+        <header class="dq-page-topbar">
+          <button class="dq-back-btn" type="button" data-dq-back aria-label="Назад">←</button>
+        </header>
+        <div class="dq-page-hero">
+          <h1 class="dq-page-title">Квести</h1>
+          <p class="dq-page-subtitle">Виконуйте завдання та отримуйте нагороди (всього 200 🪙/день)</p>
+        </div>
+        <div class="dq-groups">
+          ${inProgress.length ? `<section class="dq-group"><h2 class="dq-group-title">В ПРОЦЕСІ</h2><div class="dq-list" data-dq-group="active"></div></section>` : ''}
+          ${notStarted.length ? `<section class="dq-group"><h2 class="dq-group-title">НЕ РОЗПОЧАТО</h2><div class="dq-list" data-dq-group="idle"></div></section>` : ''}
+        </div>
+      </div>
+    `;
+
+    view.querySelector('[data-dq-back]')?.addEventListener('click', closeQuestsView);
+
+    const activeList = view.querySelector('[data-dq-group="active"]');
+    if (activeList) {
+      inProgress.forEach((q) => activeList.appendChild(buildCard(q, state, { detailed: true })));
+    }
+
+    const idleList = view.querySelector('[data-dq-group="idle"]');
+    if (idleList) {
+      notStarted.forEach((q) => idleList.appendChild(buildCard(q, state, { detailed: true })));
+    }
+  }
+
+  function renderHomePreview() {
+    const homeView = document.getElementById('view-home');
+    if (!homeView) return;
+
+    let section = document.getElementById('daily-quests-section');
+    if (!section) {
+      section = document.createElement('section');
+      section.id = 'daily-quests-section';
+      section.className = 'dq-section';
+      const gameCards = homeView.querySelector('.game-cards, .home-cards, .games-grid') || homeView.children[1];
+      if (gameCards && gameCards.parentNode === homeView) {
+        homeView.insertBefore(section, gameCards);
+      } else {
+        homeView.appendChild(section);
+      }
+    }
+
+    const state = loadState();
+    const readyCount = QUESTS.filter((q) => isCompleted(q, state) && !state.claimed?.[q.id]).length;
+
+    // Показуємо 2 найактуальніші квести на головній (спочатку готові до забору або розпочаті)
+    const sorted = [...QUESTS].sort((a, b) => {
+      const aReady = isCompleted(a, state) && !state.claimed?.[a.id] ? 2 : (Number(state.progress?.[a.id]) > 0 && !state.claimed?.[a.id] ? 1 : 0);
+      const bReady = isCompleted(b, state) && !state.claimed?.[b.id] ? 2 : (Number(state.progress?.[b.id]) > 0 && !state.claimed?.[b.id] ? 1 : 0);
+      return bReady - aReady;
+    });
+    const previewQuests = sorted.slice(0, 2);
 
     section.innerHTML = `
       <div class="dq-header">
         <span class="dq-heading">АКТИВНІ КВЕСТИ</span>
-        <span class="dq-summary">${completedCount}/4 · 200 🪙</span>
+        <button class="dq-all-link" type="button" data-dq-open-all>
+          ${readyCount > 0 ? `Забрати (${readyCount}) →` : 'Усі квести →'}
+        </button>
       </div>
-      <div class="dq-list">${cardsHtml}</div>
+      <div class="dq-list" id="dq-home-list"></div>
     `;
 
-    section.querySelectorAll('[data-dq-claim]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        void claim(btn.dataset.dqClaim);
-      });
+    section.querySelector('[data-dq-open-all]')?.addEventListener('click', openQuestsView);
+
+    const list = section.querySelector('#dq-home-list');
+    previewQuests.forEach((quest) => {
+      list.appendChild(buildCard(quest, state, { detailed: false }));
     });
   }
 
-  function hookWagers() {
-    const origSettle = window.settleUserWager;
-    if (typeof origSettle === 'function' && !origSettle.__dqHooked) {
-      const wrapped = function (matchId, payout = 0, options = {}) {
-        const result = origSettle.apply(this, arguments);
-        if (result) {
-          let stake = 0;
-          try {
-            const rec = JSON.parse(localStorage.getItem(`tga_wager_${encodeURIComponent(matchId)}`) || 'null');
-            stake = Number(rec?.stake) || 0;
-          } catch (_) {}
-          const won = Number(payout) > stake;
-          recordMatch({ stake, won, online: Boolean(options?.online) });
-        }
-        return result;
-      };
-      wrapped.__dqHooked = true;
-      window.settleUserWager = wrapped;
+  function render() {
+    renderHomePreview();
+    if (document.getElementById('view-quests')?.classList.contains('active')) {
+      renderQuestsPage();
     }
   }
 
   function init() {
-    state = loadLocal();
     hookWagers();
+    ensureQuestsView();
     render();
+    setTimeout(hookWagers, 800);
   }
 
   if (document.readyState === 'loading') {
@@ -281,12 +360,5 @@ window.DailyQuests = (() => {
     init();
   }
 
-  window.onViewShow = window.onViewShow || {};
-  const prevHomeShow = window.onViewShow.home;
-  window.onViewShow.home = function () {
-    if (typeof prevHomeShow === 'function') prevHomeShow();
-    render();
-  };
-
-  return { init, render, recordMatch, claim };
+  return { init, render, recordMatch, claimQuest, openQuestsView };
 })();
