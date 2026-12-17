@@ -2597,3 +2597,21 @@ body.tictactoe-active #view-tictactoe.active {
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
+/* Прибираємо всі темні підкладки та переходи фону на головній */
+html,
+body,
+#app,
+.views,
+.view,
+#view-home,
+#view-home.active,
+.home-wrapper,
+.page-title,
+.dq-section,
+.dq-list,
+.game-list {
+  background: #0f0f13 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
