@@ -37,8 +37,10 @@
 .dq-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 13px;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 13px;
   background: #1c1d21;
@@ -56,9 +58,9 @@
 
 .dq-target-badge {
   display: grid;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
   place-items: center;
   border-radius: 10px;
   background: rgba(228, 90, 109, 0.14);
@@ -66,32 +68,35 @@
 
 .dq-target-ring {
   display: grid;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   place-items: center;
   border: 2px solid #d13a50;
   border-radius: 50%;
 }
 
 .dq-target-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: #e45a6d;
 }
 
 .dq-body {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .dq-title-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
 }
 
 .dq-title {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   color: #f3f4f6;
   font-size: 13px;
@@ -102,8 +107,8 @@
 
 .dq-tag {
   flex: 0 0 auto;
-  padding: 2px 6px;
-  border-radius: 6px;
+  padding: 2px 5px;
+  border-radius: 5px;
   background: rgba(255, 255, 255, 0.07);
   color: #a1a6b3;
   font-size: 10px;
@@ -134,6 +139,7 @@
 
 .dq-side {
   flex: 0 0 auto;
+  margin-left: 4px;
   text-align: right;
 }
 
@@ -158,7 +164,7 @@
 
 .dq-claim-btn {
   min-height: 30px;
-  padding: 5px 10px;
+  padding: 5px 9px;
   border: 1px solid #e14459;
   border-radius: 9px;
   background: linear-gradient(135deg, #d13a50, #a91e34);
@@ -186,6 +192,8 @@
 
 /* ==== Окрема сторінка «Квести» ==== */
 .dq-page {
+  width: 100%;
+  box-sizing: border-box;
   padding: 4px 0 24px;
 }
 
