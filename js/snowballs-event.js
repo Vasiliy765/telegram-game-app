@@ -5,28 +5,28 @@ const WEBAPP_BASE_URL = 'https://github.io';
 
 const RP_SKIN_CONFIG = {
   rp_hit_ny: {
-    image: ${WEBAPP_BASE_URL}/skins/rp/rp_hit_ny.png,
-    caption: (from, to) => 🥊❄️ Агент <b>${from}</b> по-новорічному вліпив(ла) снігового хука <b>${to}</b>!,
+    image: WEBAPP_BASE_URL + '/skins/rp/rp_hit_ny.png',
+    caption: (from, to) => '🥊❄️ Агент <b>' + from + '</b> по-новорічному вліпив(ла) снігового хука <b>' + to + '</b>!',
   },
   rp_thanks_ny: {
-    image: ${WEBAPP_BASE_URL}/skins/rp/rp_thanks_ny.png,
-    caption: (from, to) => ❤️❄️ Агент <b>${from}</b> щиро подякував(ла) по-новорічному <b>${to}</b>!,
+    image: WEBAPP_BASE_URL + '/skins/rp/rp_thanks_ny.png',
+    caption: (from, to) => '❤️❄️ Агент <b>' + from + '</b> щиро подякував(ла) по-новорічному <b>' + to + '</b>!',
   },
   rp_rob_ny: {
-    image: ${WEBAPP_BASE_URL}/skins/rp/rp_rob_ny.png,
-    caption: (from, to, extra = '') => 💰❄️ <b>${from}</b> під шумок поцупив(ла) мішок подарунків у <b>${to}</b>!${extra},
+    image: WEBAPP_BASE_URL + '/skins/rp/rp_rob_ny.png',
+    caption: (from, to, extra = '') => '💰❄️ <b>' + from + '</b> під шумок поцупив(ла) мішок подарунків у <b>' + to + '</b>!' + extra,
   },
   rp_splash_ny: {
-    image: ${WEBAPP_BASE_URL}/skins/rp/rp_splash_ny.png,
-    caption: (from, to) => 🪣❄️ <b>${from}</b> освіжив(ла) крижаною водою з відра <b>${to}</b>!,
+    image: WEBAPP_BASE_URL + '/skins/rp/rp_splash_ny.png',
+    caption: (from, to) => '🪣❄️ <b>' + from + '</b> освіжив(ла) крижаною водою з відра <b>' + to + '</b>!',
   },
   rp_kiss_ny: {
-    image: ${WEBAPP_BASE_URL}/skins/rp/rp_kiss_ny.png,
-    caption: (from, to) => 😘❄️ <b>${from}</b> послав(ла) гарячий новорічний поцілунок <b>${to}</b>!,
+    image: WEBAPP_BASE_URL + '/skins/rp/rp_kiss_ny.png',
+    caption: (from, to) => '😘❄️ <b>' + from + '</b> послав(ла) гарячий новорічний поцілунок <b>' + to + '</b>!',
   },
   rp_hug_ny: {
-    image: ${WEBAPP_BASE_URL}/skins/rp/rp_hug_ny.png,
-    caption: (from, to) => 🤗❄️ <b>${from}</b> тепло по-святковому обійняв(ла) <b>${to}</b>!,
+    image: WEBAPP_BASE_URL + '/skins/rp/rp_hug_ny.png',
+    caption: (from, to) => '🤗❄️ <b>' + from + '</b> тепло по-святковому обійняв(ла) <b>' + to + '</b>!',
   },
 };
 
