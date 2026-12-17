@@ -41,7 +41,7 @@ async function handleSnowballRp({
   const senderName = escapeHtml(displayName(message.from));
   const targetName = escapeHtml(displayName(target));
   const now = Date.now();
-  const reward = 1 + Math.floor(Math.random() * 3); // 1-3 сніжки за кидок
+  const reward = 1 + Math.floor(Math.random() * 3);
 
   let result;
   try {
