@@ -1,0 +1,64 @@
+/* ==== Expanded Opponent Card Fan (2-6 players) ==== */
+.durak-mp-player-fan {
+  position: absolute !important;
+  z-index: 0 !important;
+  top: -12px !important;
+  left: 50% !important;
+  width: 118px !important;
+  height: 62px !important;
+  transform: translateX(-50%) !important;
+  pointer-events: none !important;
+}
+
+.durak-mp-player-fan[data-opponents="3"],
+.durak-mp-player-fan[data-opponents="4"] {
+  width: 96px !important;
+  height: 56px !important;
+}
+
+.durak-mp-player-fan[data-opponents="5"] {
+  width: 78px !important;
+  height: 52px !important;
+}
+
+.durak-mp-player-back {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 50% !important;
+  width: 38px !important;
+  height: 54px !important;
+  border: 1px solid rgba(255, 232, 214, 0.78) !important;
+  border-radius: 6px !important;
+  background-color: #3a111b !important;
+  background-position: center !important;
+  background-size: cover !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45) !important;
+  transform: translateX(calc(-50% + var(--fan-shift, 0px)))
+             rotate(var(--fan-angle, 0deg))
+             translateY(var(--fan-lift, 0px)) !important;
+  transform-origin: bottom center !important;
+  transition: transform 180ms ease !important;
+}
+
+.durak-mp-player-fan[data-opponents="3"] .durak-mp-player-back,
+.durak-mp-player-fan[data-opponents="4"] .durak-mp-player-back {
+  width: 32px !important;
+  height: 46px !important;
+}
+
+.durak-mp-player-fan[data-opponents="5"] .durak-mp-player-back {
+  width: 27px !important;
+  height: 39px !important;
+}
+
+.durak-mp-avatar {
+  margin-top: 26px !important;
+}
+
+.durak-mp-player-info {
+  top: 27px !important;
+}
+
+.durak-mp-badge {
+  top: -4px !important;
+}
