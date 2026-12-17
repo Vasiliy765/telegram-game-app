@@ -1,0 +1,147 @@
+/* ==== Щоденні завдання (Daily Quests) ==== */
+.dq-section {
+  margin-bottom: 18px;
+}
+
+.dq-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+
+.dq-heading {
+  color: #e45a6d;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.dq-summary {
+  color: #f5c35a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dq-list {
+  display: grid;
+  gap: 8px;
+}
+
+.dq-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--border, #34353b);
+  border-radius: 14px;
+  background: linear-gradient(140deg, #222327, #191a1d 70%);
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.dq-card.ready {
+  border-color: rgba(239, 67, 88, 0.75);
+  background: linear-gradient(140deg, #2d2024, #1b1a1e 72%);
+  box-shadow: 0 0 18px rgba(239, 67, 88, 0.14);
+}
+
+.dq-card.claimed {
+  opacity: 0.6;
+}
+
+.dq-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 18px;
+}
+
+.dq-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.dq-title {
+  overflow: hidden;
+  color: #f3f4f6;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dq-bar {
+  width: 100%;
+  height: 5px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.dq-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d13a50, #ff6578);
+  transition: width 220ms ease;
+}
+
+.dq-side {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.dq-progress-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.dq-count {
+  color: #e5e7eb;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.dq-reward {
+  color: #f5c35a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dq-claim-btn {
+  min-height: 32px;
+  padding: 6px 11px;
+  border: 1px solid #e14459;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #d13a50, #a91e34);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dq-claim-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dq-claimed-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: rgba(47, 154, 105, 0.16);
+  color: #5eead4;
+  font-size: 11px;
+  font-weight: 700;
+}
