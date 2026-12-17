@@ -1011,12 +1011,21 @@ window.DurakMultiplayer = (() => {
 
       const fan = document.createElement('div');
       fan.className = 'durak-mp-player-fan';
-      for (let backIndex = 0; backIndex < Math.min(handCount(player), 5); backIndex++) {
+      const totalCards = Math.min(handCount(player), 15);
+      const opponentCount = opponents.length;
+      fan.dataset.opponents = String(opponentCount);
+      const maxSpreadAngle = opponentCount <= 2 ? 42 : opponentCount <= 4 ? 32 : 24;
+      const maxShiftPx = opponentCount <= 2 ? 26 : opponentCount <= 4 ? 18 : 12;
+
+      for (let backIndex = 0; backIndex < totalCards; backIndex++) {
         const back = document.createElement('span');
         back.className = 'durak-mp-player-back';
-        back.style.setProperty('--back-index', backIndex);
-        back.style.setProperty('--back-offset', Math.abs(backIndex - 2));
-        back.style.backgroundImage = `url("${C.cardBackImg(player.activeSkin, 38)}")`;
+        const progress = totalCards > 1 ? (backIndex / (totalCards - 1)) * 2 - 1 : 0;
+        back.style.setProperty('--fan-angle', `${(progress * maxSpreadAngle).toFixed(1)}deg`);
+        back.style.setProperty('--fan-shift', `${(progress * maxShiftPx).toFixed(1)}px`);
+        back.style.setProperty('--fan-lift', `${(Math.abs(progress) * 4).toFixed(1)}px`);
+        back.style.zIndex = String(backIndex + 1);
+        back.style.backgroundImage = `url("${C.cardBackImg(player.activeSkin, 46)}")`;
         fan.appendChild(back);
       }
 
