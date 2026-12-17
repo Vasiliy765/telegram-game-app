@@ -1039,6 +1039,29 @@ async function grantDiamonds(userId, amount, user = null) {
   });
 }
 
+async function grantSnowballs(userId, amount, user = null) {
+  const userRef = users.doc(userId);
+  await db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(userRef);
+    if (snapshot.exists) {
+      transaction.update(userRef, {
+        snowballs: admin.firestore.FieldValue.increment(amount),
+      });
+      return;
+    }
+
+    transaction.set(userRef, {
+      id: Number(userId),
+      name: user ? displayName(user) : `Гравець ${userId}`,
+      username: user?.username || '',
+      balance: 100,
+      snowballs: admin.firestore.FieldValue.increment(amount),
+      upgrades: { ...DEFAULT_UPGRADES },
+      lastNetworkClaim: 0,
+    });
+  });
+}
+
 async function validateDiamondPurchase(payload, userId, currency, totalAmount) {
   if (typeof payload !== 'string' || !/^diamonds:[\da-f-]{36}$/i.test(payload)
       || currency !== 'XTR') return false;
@@ -1868,6 +1891,48 @@ onUpdate('message', async (context) => {
 
       await grantDiamonds(targetId, amount, repliedUser);
       await sendMessage(message.chat.id, `✅ Видано <b>${amount} 💎</b> гравцю <code>${targetId}</code>.`, {
+        parse_mode: 'HTML',
+      });
+      return;
+    }
+
+    const snowballsAdminCommand = message.text?.trim().match(/^видати сніжки(?:\s+(.+))?$/i);
+    if (snowballsAdminCommand) {
+      if (senderId !== ADMIN_ID) {
+        await sendMessage(message.chat.id, 'Команда доступна лише адміністратору.');
+        return;
+      }
+
+      const argumentsList = snowballsAdminCommand[1]?.trim().split(/\s+/) || [];
+      const repliedUser = message.reply_to_message?.from;
+      let targetId;
+      let amount;
+      if (repliedUser && argumentsList.length === 1) {
+        targetId = telegramId(repliedUser);
+        amount = Number(argumentsList[0]);
+      } else if (!repliedUser && argumentsList.length === 2) {
+        [targetId] = argumentsList;
+        amount = Number(argumentsList[1]);
+      } else {
+        await sendMessage(
+          message.chat.id,
+          'Формат: «Видати сніжки <ID> <кількість>» або відповіддю: «Видати сніжки <кількість>».',
+        );
+        return;
+      }
+
+      if (!/^\d{1,20}$/.test(targetId)
+          || !Number.isSafeInteger(Number(targetId))
+          || Number(targetId) <= 0
+          || !Number.isSafeInteger(amount)
+          || amount <= 0
+          || repliedUser?.is_bot) {
+        await sendMessage(message.chat.id, 'ID або кількість сніжок некоректні.');
+        return;
+      }
+
+      await grantSnowballs(targetId, amount, repliedUser);
+      await sendMessage(message.chat.id, `✅ Видано <b>${amount} ❄️</b> гравцю <code>${targetId}</code>.`, {
         parse_mode: 'HTML',
       });
       return;
