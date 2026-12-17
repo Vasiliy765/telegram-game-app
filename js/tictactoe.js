@@ -18,18 +18,22 @@ window.TicTacToe = (() => {
     if (state.sound === false) return;
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
-    const context = new AudioContext();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = 'sine';
-    oscillator.frequency.value = kind === 'win' ? 660 : 430;
-    gain.gain.setValueAtTime(0.08, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.18);
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-    oscillator.start();
-    oscillator.stop(context.currentTime + 0.18);
-    oscillator.onended = () => context.close();
+    try {
+      const context = new AudioContext();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = kind === 'win' ? 660 : 430;
+      gain.gain.setValueAtTime(0.08, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.18);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + 0.18);
+      oscillator.onended = () => context.close();
+    } catch (_) {
+      // Ignore WebView audio autoplay restrictions
+    }
   }
 
   function firebaseReady() {
@@ -158,6 +162,21 @@ window.TicTacToe = (() => {
   }
 
   async function createOnlineRoom() {
+    const roundedStake = Math.round(Number(state.stake) || 10);
+    if (window.refreshCurrentUserBalance) {
+      try {
+        const balance = await window.refreshCurrentUserBalance();
+        if (balance < roundedStake) {
+          notify('Недостатньо монет для ставки 🪙');
+          return;
+        }
+      } catch (_) {}
+    }
+    if ((window.APP_STATE?.balance ?? 0) < roundedStake) {
+      notify('Недостатньо монет для ставки 🪙');
+      return;
+    }
+
     const roomCode = makeRoomCode();
     let backend = null;
     try {
@@ -170,13 +189,13 @@ window.TicTacToe = (() => {
     const profile = window.getCurrentPlayerProfile?.() || {
       id: 'local-host', telegramId: '', username: '', name: 'Гравець', photoUrl: '',
     };
-    const uid = backend?.uid || profile.id;
+    const uid = String(backend?.uid || profile.id || 'local-host');
     const host = {
       id: uid,
-      telegramId: profile.telegramId,
-      username: profile.username,
-      photoUrl: profile.photoUrl,
-      name: profile.name,
+      telegramId: profile.telegramId || '',
+      username: profile.username || '',
+      photoUrl: profile.photoUrl || '',
+      name: profile.name || 'Гравець',
       vipUntil: Number(profile.vipUntil) || 0,
       agentRank: Number(profile.upgrades?.rank) || 0,
       avatar: (profile.name || 'Г').charAt(0).toUpperCase(),
@@ -186,12 +205,12 @@ window.TicTacToe = (() => {
     };
     const room = {
       meta: {
-        stake: state.stake,
-        bank: state.stake,
+        stake: roundedStake,
+        bank: roundedStake,
         status: 'waiting',
-        hostId: String(uid),
+        hostId: uid,
         creatorId: String(profile.telegramId || uid),
-        hostName: profile.name,
+        hostName: profile.name || 'Гравець',
         isPublic: true,
         createdAt: Date.now(),
       },
@@ -251,12 +270,12 @@ window.TicTacToe = (() => {
       if (!room || room.meta?.status !== 'waiting') throw new Error('Кімнату не знайдено або гра вже почалася.');
       const profile = window.getCurrentPlayerProfile?.() || {};
       const existing = Object.values(room.players || {}).find((player) => String(player.id) === String(backend.uid) ||
-        (profile.telegramId && player.telegramId === profile.telegramId));
-      const uid = existing?.id || backend.uid;
+        (profile.telegramId && String(player.telegramId) === String(profile.telegramId)));
+      const uid = String(existing?.id || backend.uid);
       state.online = {
         roomCode: code,
         uid,
-        isHost: String(room.meta?.hostId) === String(uid),
+        isHost: String(room.meta?.hostId) === uid,
         joinPending: !existing,
         db: backend.db,
         localTest: false,
@@ -272,17 +291,17 @@ window.TicTacToe = (() => {
       notify(error.message || 'Не вдалося приєднатися до кімнати.');
       renderMenu();
     }
+  }
 
-    function startNpcGame({ npc, stake, matchId }) {
-      init();
-      state.npc = { ...npc, isBot: true, isNpc: true };
-      state.npcMatchId = matchId;
-      state.npcResultReported = false;
-      if (!startLocalGame('bot', stake, matchId)) {
-        state.npcMatchId = null;
-        state.npc = null;
-        throw new Error('Недостатньо монет для ставки.');
-      }
+  function startNpcGame({ npc, stake, matchId }) {
+    init();
+    state.npc = { ...npc, isBot: true, isNpc: true };
+    state.npcMatchId = matchId;
+    state.npcResultReported = false;
+    if (!startLocalGame('bot', stake, matchId)) {
+      state.npcMatchId = null;
+      state.npc = null;
+      throw new Error('Недостатньо монет для ставки.');
     }
   }
 
@@ -293,7 +312,6 @@ window.TicTacToe = (() => {
     const mine = players.find((player) => String(player.id) === String(state.online.uid));
     const hostPlayer = players.find((player) => String(player.id) === String(room.meta?.hostId));
     const guestPlayer = players.find((player) => String(player.id) !== String(room.meta?.hostId));
-    const link = roomLink();
     const telegramUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
     const currentUserId = telegramUser?.id == null ? state.online.uid : telegramUser.id;
     const creatorId = room.meta?.creatorId ??
@@ -355,6 +373,7 @@ window.TicTacToe = (() => {
     const online = state.online;
     if (!online || online.localTest || !online.joinPending) return;
     const profile = window.getCurrentPlayerProfile?.() || {};
+    const userDocId = String(profile.telegramId || online.uid);
     const player = {
       id: online.uid,
       telegramId: profile.telegramId || '',
@@ -369,12 +388,12 @@ window.TicTacToe = (() => {
       isBot: false,
     };
     try {
-      const result = await window.joinRoomWithStake(`tictactoeRooms/${online.roomCode}`, online.roomCode,
+      const result = await window.joinRoomWithStake(`tictactoeRooms/${online.roomCode}`, userDocId,
         Math.round(Number(online.roomData.meta?.stake) || state.stake), (room) => {
           if (!room || room.meta?.status !== 'waiting') return { error: 'Гра вже почалася.' };
           room.players ||= {};
           const existing = Object.values(room.players).find((item) => String(item.id) === String(online.uid) ||
-            (profile.telegramId && item.telegramId === profile.telegramId));
+            (profile.telegramId && String(item.telegramId) === String(profile.telegramId)));
           if (existing) return { alreadyJoined: true };
           if (Object.keys(room.players).length >= 2) return { error: 'У кімнаті вже є два гравці.' };
           const roomStake = Math.round(Number(room.meta?.stake) || state.stake);
@@ -386,7 +405,7 @@ window.TicTacToe = (() => {
           return { room };
         });
       const joinedPlayer = Object.values(result.room.players || {}).find((item) => String(item.id) === String(online.uid) ||
-        (profile.telegramId && item.telegramId === profile.telegramId));
+        (profile.telegramId && String(item.telegramId) === String(profile.telegramId)));
       if (!joinedPlayer) throw new Error('Не вдалося знайти ваше місце за столом.');
       online.uid = joinedPlayer.id;
       online.joinPending = false;
@@ -410,8 +429,10 @@ window.TicTacToe = (() => {
         return;
       }
     } else if (!online.localTest && !online.isHost && !online.joinPending && online.roomData.meta?.status === 'waiting') {
+      const profile = window.getCurrentPlayerProfile?.() || {};
+      const userDocId = String(profile.telegramId || online.uid);
       try {
-        await window.leaveRoomWithRefund(`tictactoeRooms/${online.roomCode}`, online.roomCode,
+        await window.leaveRoomWithRefund(`tictactoeRooms/${online.roomCode}`, userDocId,
           Math.round(Number(online.roomData.meta?.stake) || state.stake), (room) => {
             if (!room?.players?.[online.uid]) return;
             delete room.players[online.uid];
@@ -526,10 +547,12 @@ window.TicTacToe = (() => {
       return;
     }
     try {
-      const balance = await window.refreshCurrentUserBalance();
-      if (balance < state.stake) {
-        notify('Недостатньо монет для ставки 🪙');
-        return;
+      if (window.refreshCurrentUserBalance) {
+        const balance = await window.refreshCurrentUserBalance();
+        if (balance < state.stake) {
+          notify('Недостатньо монет для ставки 🪙');
+          return;
+        }
       }
       await online.db.ref(`tictactoeRooms/${online.roomCode}`).transaction((room) => {
         if (!room || String(room.meta?.hostId) !== String(online.uid) ||
@@ -571,7 +594,7 @@ window.TicTacToe = (() => {
         : room.players?.[game.winner]?.symbol || null;
       state.winLine = game.line;
       state.matchId = game.matchId;
-      if (!beginWager(state.matchId, state.stake)) {
+      if (state.online.isHost && !beginWager(state.matchId, state.stake)) {
         renderLobby();
         return;
       }
@@ -691,7 +714,7 @@ window.TicTacToe = (() => {
     const reference = online.db.ref(`tictactoeRooms/${online.roomCode}`);
     try {
       await reference.transaction((room) => {
-        if (!room || room.meta?.status !== 'playing' || room.game?.turn !== online.uid ||
+        if (!room || room.meta?.status !== 'playing' || String(room.game?.turn) !== String(online.uid) ||
             room.game.board[index] !== null) return;
         const board = room.game.board.slice();
         board[index] = room.players[online.uid].symbol;
@@ -777,7 +800,7 @@ window.TicTacToe = (() => {
     state.screen = 'game';
     const online = state.mode === 'online';
     const localTurn = online
-      ? state.onlineTurn === state.online?.uid
+      ? String(state.onlineTurn) === String(state.online?.uid)
       : state.mode === 'local' || state.turn === 'X';
     const turnSymbol = state.turn;
     const me = online ? state.online?.roomData?.players?.[state.online.uid] : null;
@@ -863,7 +886,7 @@ window.TicTacToe = (() => {
       if (state.seconds === 0) {
         clearInterval(timer);
         if (state.mode === 'online') {
-          if (state.onlineTurn === state.online?.uid) {
+          if (String(state.onlineTurn) === String(state.online?.uid)) {
             const moves = emptyCells(state.board);
             if (moves.length) void submitOnlineMove(moves[Math.floor(Math.random() * moves.length)]);
           }
@@ -935,10 +958,12 @@ window.TicTacToe = (() => {
     const online = state.online;
     const reference = online.db.ref(`tictactoeRooms/${online.roomCode}`);
     try {
-      const balance = await window.refreshCurrentUserBalance();
-      if (balance < state.stake) {
-        notify('Недостатньо монет для реваншу 🪙');
-        return;
+      if (window.refreshCurrentUserBalance) {
+        const balance = await window.refreshCurrentUserBalance();
+        if (balance < state.stake) {
+          notify('Недостатньо монет для реваншу 🪙');
+          return;
+        }
       }
       await reference.child(`players/${online.uid}/rematchReady`).set(true);
       state.rematchWaiting = true;
