@@ -1,0 +1,62 @@
+{
+  "event": "new_year_2027",
+  "currency": "snowflakes",
+  "currency_symbol": "❄️",
+  "available_until": "2027-01-05T23:59:59+02:00",
+  "skins": [
+    {
+      "id": "rp_hit_ny",
+      "action": "вдарити",
+      "name": "Новорічний хук 🥊",
+      "description": "Святковий скін для РП-дії «Вдарити»",
+      "price": 25,
+      "image": "/skins/rp/rp_hit_ny.png",
+      "chat_template": "🥊 {sender} по-новорічному вліпив снігового хука {target}!"
+    },
+    {
+      "id": "rp_thanks_ny",
+      "action": "дякую",
+      "name": "Тепле серденько ❤️",
+      "description": "Святковий скін для РП-дії «Дякую»",
+      "price": 15,
+      "image": "/skins/rp/rp_thanks_ny.png",
+      "chat_template": "❤️ {sender} щиро подякував по-новорічному {target}!"
+    },
+    {
+      "id": "rp_rob_ny",
+      "action": "пограбувати",
+      "name": "Святковий грабіж 💰",
+      "description": "Святковий скін для РП-дії «Пограбувати»",
+      "price": 30,
+      "image": "/skins/rp/rp_rob_ny.png",
+      "chat_template": "💰 {sender} під шумок поцупив мішок подарунків у {target}!"
+    },
+    {
+      "id": "rp_splash_ny",
+      "action": "облити",
+      "name": "Крижане відро 🪣",
+      "description": "Святковий скін для РП-дії «Облити»",
+      "price": 20,
+      "image": "/skins/rp/rp_splash_ny.png",
+      "chat_template": "🪣 {sender} освіжив крижаною водою з відра {target}!"
+    },
+    {
+      "id": "rp_kiss_ny",
+      "action": "поцілувати",
+      "name": "Зимовий поцілунок 😘",
+      "description": "Святковий скін для РП-дії «Поцілувати»",
+      "price": 20,
+      "image": "/skins/rp/rp_kiss_ny.png",
+      "chat_template": "😘 {sender} послав гарячий новорічний поцілунок {target}!"
+    },
+    {
+      "id": "rp_hug_ny",
+      "action": "обійняти",
+      "name": "Сніжні обійми 🤗",
+      "description": "Святковий скін для РП-дії «Обійняти»",
+      "price": 15,
+      "image": "/skins/rp/rp_hug_ny.png",
+      "chat_template": "🤗 {sender} тепло по-святковому обійняв {target}!"
+    }
+  ]
+}
