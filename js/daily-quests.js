@@ -1,18 +1,18 @@
 /* ==== Щоденні завдання (Daily Quests) — 4 рандомні щоденні квести по 50 монет (200/день) ==== */
 (() => {
   const QUEST_POOL = [
-    { id: 'play_2', title: 'Зіграти 2 будь-які партії', icon: '🎲', target: 2, reward: 50, type: 'play' },
-    { id: 'play_3', title: 'Зіграти 3 будь-які партії', icon: '🎲', target: 3, reward: 50, type: 'play' },
-    { id: 'play_5', title: 'Зіграти 5 будь-яких партій', icon: '🔥', target: 5, reward: 50, type: 'play' },
-    { id: 'win_1', title: 'Здобути 1 перемогу в грі', icon: '🏆', target: 1, reward: 50, type: 'win' },
-    { id: 'win_2', title: 'Здобути 2 перемоги в іграх', icon: '👑', target: 2, reward: 50, type: 'win' },
-    { id: 'win_3', title: 'Виграти 3 партії за день', icon: '🥇', target: 3, reward: 50, type: 'win' },
-    { id: 'stake_25', title: 'Зіграти зі ставкою від 25 🪙', icon: '💰', target: 1, reward: 50, type: 'stake25' },
-    { id: 'stake_50', title: 'Зіграти зі ставкою від 50 🪙', icon: '💎', target: 1, reward: 50, type: 'stake50' },
-    { id: 'stake_100', title: 'Зіграти на ставку 100+ 🪙', icon: '🤑', target: 1, reward: 50, type: 'stake100' },
-    { id: 'online_1', title: 'Зіграти 1 онлайн-матч', icon: '🌐', target: 1, reward: 50, type: 'online' },
-    { id: 'online_2', title: 'Зіграти 2 онлайн-матчі', icon: '⚔️', target: 2, reward: 50, type: 'online' },
-    { id: 'online_win_1', title: 'Перемогти в онлайн-матчі', icon: '⚡', target: 1, reward: 50, type: 'online_win' },
+    { id: 'play_2', title: 'Зіграти 2 будь-які ігри', desc: 'Дурень, Морський бій, Хрестики або Монетка', icon: '🎲', target: 2, reward: 50, type: 'play' },
+    { id: 'play_3', title: 'Зіграти 3 будь-які ігри', desc: 'Будь-який режим на вибір', icon: '🎲', target: 3, reward: 50, type: 'play' },
+    { id: 'play_5', title: 'Зіграти 5 будь-яких ігор', desc: 'Будь-які ігри в клубі', icon: '🔥', target: 5, reward: 50, type: 'play' },
+    { id: 'win_1', title: 'Виграти 1 раз у будь-якій грі', desc: 'Перемога в Дураку, Морському бою, Хрестиках чи Монетці', icon: '🏆', target: 1, reward: 50, type: 'win' },
+    { id: 'win_2', title: 'Здобути 2 перемоги в іграх', desc: 'Перемагай у будь-яких іграх клубу', icon: '👑', target: 2, reward: 50, type: 'win' },
+    { id: 'win_3', title: 'Виграти 3 рази за день', desc: 'Будь-які ігри на монети чи з ботом', icon: '🥇', target: 3, reward: 50, type: 'win' },
+    { id: 'stake_25', title: 'Зробити ставку від 25 🪙', desc: 'У Монетці, Дураку, Морському бою чи Хрестиках', icon: '💰', target: 1, reward: 50, type: 'stake25' },
+    { id: 'stake_50', title: 'Зробити ставку від 50 🪙', desc: 'У Монетці, Дураку, Морському бою чи Хрестиках', icon: '💎', target: 1, reward: 50, type: 'stake50' },
+    { id: 'stake_100', title: 'Зробити ставку від 100 🪙', desc: 'У Монетці, Дураку, Морському бою чи Хрестиках', icon: '🤑', target: 1, reward: 50, type: 'stake100' },
+    { id: 'online_1', title: 'Зіграти 1 онлайн-матч', desc: 'Проти гравця або за відкритим столом', icon: '🌐', target: 1, reward: 50, type: 'online' },
+    { id: 'online_2', title: 'Зіграти 2 онлайн-матчі', desc: 'Проти живих гравців чи NPC за столом', icon: '⚔️', target: 2, reward: 50, type: 'online' },
+    { id: 'online_win_1', title: 'Перемогти в онлайн-матчі', desc: 'Виграй партію за онлайн-столом', icon: '⚡', target: 1, reward: 50, type: 'online_win' },
   ];
 
   function todayKey() {
@@ -59,7 +59,7 @@
   }
 
   function storageKey() {
-    return `tc_daily_quests_v2_${userId()}`;
+    return `tc_daily_quests_v4_${userId()}`;
   }
 
   function loadState() {
@@ -236,6 +236,7 @@
           <span class="dq-tag">Щоденні</span>
           <span class="dq-subicon">${q.icon}</span>
         </div>
+        ${q.desc ? `<div style="font-size:11px;color:#8f939e;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${q.desc}</div>` : ''}
         <div class="dq-bar"><span style="width:${pct}%"></span></div>
       </div>
       <div class="dq-side">${rightSide}</div>
@@ -379,8 +380,61 @@
   }
 
   const activeWagers = new Map();
+  let pendingCoinflipStake = 0;
+
+  function installBalanceWatcher() {
+    if (!window.APP_STATE || window.APP_STATE.__dqBalanceWatched) return;
+    let internalBal = Number(window.APP_STATE.balance) || 0;
+
+    try {
+      Object.defineProperty(window.APP_STATE, 'balance', {
+        configurable: true,
+        enumerable: true,
+        get() {
+          return internalBal;
+        },
+        set(nextVal) {
+          const next = Number(nextVal) || 0;
+          const diff = next - internalBal;
+          internalBal = next;
+
+          if (activeWagers.size === 0 && diff !== 0) {
+            if (diff < 0 && Math.abs(diff) >= 5 && Math.abs(diff) <= 50000) {
+              pendingCoinflipStake = Math.abs(diff);
+              bumpProgress({
+                won: false,
+                stake: pendingCoinflipStake,
+                online: false,
+              });
+            } else if (diff > 0 && pendingCoinflipStake > 0) {
+              pendingCoinflipStake = 0;
+              const state = loadState();
+              const quests = activeQuestsForToday(state);
+              let changed = false;
+              quests.forEach((q) => {
+                if (q.type === 'win' && !state.claimed[q.id]) {
+                  const prev = Number(state.progress[q.id]) || 0;
+                  if (prev < q.target) {
+                    state.progress[q.id] = prev + 1;
+                    changed = true;
+                  }
+                }
+              });
+              if (changed) {
+                saveState(state);
+                render();
+              }
+            }
+          }
+        },
+      });
+      window.APP_STATE.__dqBalanceWatched = true;
+    } catch (_) {}
+  }
 
   function installHooks() {
+    installBalanceWatcher();
+
     if (typeof window.beginUserWager === 'function' && !window.beginUserWager.__dqWrapped) {
       const origBegin = window.beginUserWager;
       const wrappedBegin = function (matchId, stake, ...rest) {
