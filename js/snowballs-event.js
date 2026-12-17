@@ -1,6 +1,47 @@
-/* ==== Зимовий івент: Сніжки (автоматично активний до 05.01.2027 23:59) ==== */
+/* ==== Зимовий івент: Сніжки та Новорічні скіни РП-дій (до 05.01.2027 23:59) ==== */
 const SNOWBALL_COOLDOWN_MS = 30 * 60 * 1000;
 const WINTER_EVENT_END_MS = Date.parse('2027-01-05T23:59:59+02:00');
+const WEBAPP_BASE_URL = 'https://github.io';
+
+const RP_SKIN_CONFIG = {
+  rp_hit_ny: {
+    image: ${WEBAPP_BASE_URL}/skins/rp/rp_hit_ny.png,
+    caption: (from, to) => 🥊❄️ Агент <b>${from}</b> по-новорічному вліпив(ла) снігового хука <b>${to}</b>!,
+  },
+  rp_thanks_ny: {
+    image: ${WEBAPP_BASE_URL}/skins/rp/rp_thanks_ny.png,
+    caption: (from, to) => ❤️❄️ Агент <b>${from}</b> щиро подякував(ла) по-новорічному <b>${to}</b>!,
+  },
+  rp_rob_ny: {
+    image: ${WEBAPP_BASE_URL}/skins/rp/rp_rob_ny.png,
+    caption: (from, to, extra = '') => 💰❄️ <b>${from}</b> під шумок поцупив(ла) мішок подарунків у <b>${to}</b>!${extra},
+  },
+  rp_splash_ny: {
+    image: ${WEBAPP_BASE_URL}/skins/rp/rp_splash_ny.png,
+    caption: (from, to) => 🪣❄️ <b>${from}</b> освіжив(ла) крижаною водою з відра <b>${to}</b>!,
+  },
+  rp_kiss_ny: {
+    image: ${WEBAPP_BASE_URL}/skins/rp/rp_kiss_ny.png,
+    caption: (from, to) => 😘❄️ <b>${from}</b> послав(ла) гарячий новорічний поцілунок <b>${to}</b>!,
+  },
+  rp_hug_ny: {
+    image: ${WEBAPP_BASE_URL}/skins/rp/rp_hug_ny.png,
+    caption: (from, to) => 🤗❄️ <b>${from}</b> тепло по-святковому обійняв(ла) <b>${to}</b>!,
+  },
+};
+
+const RP_COMMAND_TO_ACTION = {
+  'вдарити': 'вдарити',
+  'врізати': 'вдарити',
+  'дякую': 'дякую',
+  'подякувати': 'дякую',
+  'спасибі': 'дякую',
+  'пограбувати': 'пограбувати',
+  'облити': 'облити',
+  'облити водою': 'облити',
+  'поцілувати': 'поцілувати',
+  'обійняти': 'обійняти',
+};
 
 function isWinterEventActive() {
   return Date.now() <= WINTER_EVENT_END_MS;
@@ -10,6 +51,22 @@ function getSnowballBalanceLine(snapshot, formatCoins) {
   if (!isWinterEventActive()) return '';
   const count = Math.round(Number(snapshot?.get?.('snowballs')) || 0);
   return '\n❄️ Сніжки: <b>' + formatCoins(count) + '</b>';
+}
+
+async function getActiveRpSkinForCommand(users, userId, commandText) {
+  const actionKey = RP_COMMAND_TO_ACTION[commandText];
+  if (!actionKey) return null;
+  try {
+    const snap = await users.doc(String(userId)).get();
+    if (!snap.exists) return null;
+    const activeRpSkins = snap.get('activeRpSkins');
+    if (!activeRpSkins || typeof activeRpSkins !== 'object') return null;
+    const skinId = activeRpSkins[actionKey];
+    return skinId && RP_SKIN_CONFIG[skinId] ? RP_SKIN_CONFIG[skinId] : null;
+  } catch (e) {
+    console.error('Failed to read activeRpSkins:', e);
+    return null;
+  }
 }
 
 async function handleSnowballRp({
@@ -96,5 +153,6 @@ async function handleSnowballRp({
 module.exports = {
   isWinterEventActive,
   getSnowballBalanceLine,
+  getActiveRpSkinForCommand,
   handleSnowballRp,
 };
