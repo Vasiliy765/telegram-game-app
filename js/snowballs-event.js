@@ -1,34 +1,31 @@
 /* ==== Зимовий івент: Сніжки та Новорічні скіни РП-дій (до 05.01.2027 23:59) ==== */
-const path = require('path');
-const fs = require('fs');
-const { InputFile } = require('node-telegram-bot-api');
 const SNOWBALL_COOLDOWN_MS = 30 * 60 * 1000;
 const WINTER_EVENT_END_MS = Date.parse('2027-01-05T23:59:59+02:00');
-const SKINS_DIR = path.join(__dirname, '..', 'skins', 'rp');
+const RAW_SKINS_URL = 'https://raw.githubusercontent.com/Vasiliy765/telegram-game-app/main/skins/rp';
 
 const RP_SKIN_CONFIG = {
   rp_hit_ny: {
-    fileName: 'rp_hit_ny.png',
+    image: RAW_SKINS_URL + '/rp_hit_ny.png',
     caption: (from, to) => '🥊❄️ Агент <b>' + from + '</b> по-новорічному вліпив(ла) снігового хука <b>' + to + '</b>!',
   },
   rp_thanks_ny: {
-    fileName: 'rp_thanks_ny.png',
+    image: RAW_SKINS_URL + '/rp_thanks_ny.png',
     caption: (from, to) => '❤️❄️ Агент <b>' + from + '</b> щиро подякував(ла) по-новорічному <b>' + to + '</b>!',
   },
   rp_rob_ny: {
-    fileName: 'rp_rob_ny.png',
+    image: RAW_SKINS_URL + '/rp_rob_ny.png',
     caption: (from, to, extra = '') => '💰❄️ <b>' + from + '</b> під шумок поцупив(ла) мішок подарунків у <b>' + to + '</b>!' + extra,
   },
   rp_splash_ny: {
-    fileName: 'rp_splash_ny.png',
+    image: RAW_SKINS_URL + '/rp_splash_ny.png',
     caption: (from, to) => '🪣❄️ <b>' + from + '</b> освіжив(ла) крижаною водою з відра <b>' + to + '</b>!',
   },
   rp_kiss_ny: {
-    fileName: 'rp_kiss_ny.png',
+    image: RAW_SKINS_URL + '/rp_kiss_ny.png',
     caption: (from, to) => '😘❄️ <b>' + from + '</b> послав(ла) гарячий новорічний поцілунок <b>' + to + '</b>!',
   },
   rp_hug_ny: {
-    fileName: 'rp_hug_ny.png',
+    image: RAW_SKINS_URL + '/rp_hug_ny.png',
     caption: (from, to) => '🤗❄️ <b>' + from + '</b> тепло по-святковому обійняв(ла) <b>' + to + '</b>!',
   },
 };
@@ -65,13 +62,7 @@ async function getActiveRpSkinForCommand(users, userId, commandText) {
     const activeRpSkins = snap.get('activeRpSkins');
     if (!activeRpSkins || typeof activeRpSkins !== 'object') return null;
     const skinId = activeRpSkins[actionKey];
-    const cfg = skinId ? RP_SKIN_CONFIG[skinId] : null;
-    if (!cfg) return null;
-    const filePath = path.join(SKINS_DIR, cfg.fileName);
-    return {
-      image: new InputFile(fs.createReadStream(filePath), cfg.fileName),
-      caption: cfg.caption,
-    };
+    return skinId && RP_SKIN_CONFIG[skinId] ? RP_SKIN_CONFIG[skinId] : null;
   } catch (e) {
     console.error('Failed to read activeRpSkins:', e);
     return null;
