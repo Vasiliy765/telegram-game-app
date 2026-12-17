@@ -1,6 +1,10 @@
 /* ==== Щоденні завдання (Daily Quests) — стиль BloodNexus ==== */
 .dq-section {
+  width: 100%;
+  max-width: 100%;
   margin: 14px 0 18px;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .dq-header {
@@ -30,21 +34,26 @@
 }
 
 .dq-list {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+  width: 100%;
+  max-width: 100%;
 }
 
 .dq-card {
-  display: flex;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   width: 100%;
+  max-width: 100%;
   box-sizing: border-box;
   padding: 10px 12px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 13px;
   background: #1c1d21;
-  transition: border-color 150ms ease, background 150ms ease;
+  overflow: hidden;
 }
 
 .dq-card.ready {
@@ -60,7 +69,6 @@
   display: grid;
   width: 34px;
   height: 34px;
-  flex: 0 0 34px;
   place-items: center;
   border-radius: 10px;
   background: rgba(228, 90, 109, 0.14);
@@ -84,7 +92,8 @@
 
 .dq-body {
   min-width: 0;
-  flex: 1 1 auto;
+  width: 100%;
+  overflow: hidden;
 }
 
 .dq-title-row {
@@ -92,10 +101,11 @@
   align-items: center;
   gap: 5px;
   min-width: 0;
+  width: 100%;
 }
 
 .dq-title {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   color: #f3f4f6;
@@ -111,7 +121,7 @@
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.07);
   color: #a1a6b3;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 650;
 }
 
@@ -138,9 +148,8 @@
 }
 
 .dq-side {
-  flex: 0 0 auto;
-  margin-left: 4px;
   text-align: right;
+  white-space: nowrap;
 }
 
 .dq-progress-meta {
@@ -163,10 +172,10 @@
 }
 
 .dq-claim-btn {
-  min-height: 30px;
-  padding: 5px 9px;
+  min-height: 28px;
+  padding: 4px 8px;
   border: 1px solid #e14459;
-  border-radius: 9px;
+  border-radius: 8px;
   background: linear-gradient(135deg, #d13a50, #a91e34);
   color: #fff;
   font-size: 11px;
@@ -182,7 +191,7 @@
 
 .dq-claimed-badge {
   display: inline-block;
-  padding: 4px 8px;
+  padding: 4px 7px;
   border-radius: 8px;
   background: rgba(94, 234, 212, 0.14);
   color: #5eead4;
@@ -193,8 +202,10 @@
 /* ==== Окрема сторінка «Квести» ==== */
 .dq-page {
   width: 100%;
+  max-width: 100%;
   box-sizing: border-box;
   padding: 4px 0 24px;
+  overflow-x: hidden;
 }
 
 .dq-page-topbar {
@@ -217,7 +228,7 @@
 }
 
 .dq-page-hero {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .dq-page-title {
@@ -234,8 +245,17 @@
 }
 
 .dq-groups {
-  display: grid;
-  gap: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.dq-group {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .dq-group-title {
