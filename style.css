@@ -2577,3 +2577,14 @@ body.tictactoe-active #view-tictactoe.active {
     font-size: 10px;
   }
 }
+/* Єдиний фон головного екрану без чорного квадрата */
+body,
+#app,
+.views,
+#view-home,
+#view-home.active,
+.home-wrapper {
+  background: #0f0f13 !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
