@@ -470,7 +470,7 @@ async function processRpAction(message) {
     } else {
       await sendMessage(
         message.chat.id,
-        🥷💰 <b>${senderName}</b> успішно пограбував(ла) <b>${targetName}</b> і забрав(ла) ${result.amount} 🪙!${result.fee ?  (витрачено ${result.fee} 🪙) : ''},
+        '🥷💰 <b>' + senderName + '</b> успішно пограбував(ла) <b>' + targetName + '</b> і забрав(ла) ' + result.amount + ' 🪙!' + (result.fee ? ' (витрачено ' + result.fee + ' 🪙)' : ''),
         { parse_mode: 'HTML' },
       );
     }
