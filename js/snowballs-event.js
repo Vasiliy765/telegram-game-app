@@ -9,7 +9,7 @@ function isWinterEventActive() {
 function getSnowballBalanceLine(snapshot, formatCoins) {
   if (!isWinterEventActive()) return '';
   const count = Math.round(Number(snapshot?.get?.('snowballs')) || 0);
-  return \n❄️ Сніжки: <b>${formatCoins(count)}</b>;
+  return '\n❄️ Сніжки: <b>' + formatCoins(count) + '</b>';
 }
 
 async function handleSnowballRp({
@@ -73,21 +73,21 @@ async function handleSnowballRp({
     const minutes = Math.ceil(result.remaining / 60000);
     await sendMessage(
       message.chat.id,
-      ❄️ <b>${senderName}</b>, нова сніжка ще ліпиться! Спробуй через <b>${minutes} хв</b>.,
+      '❄️ <b>' + senderName + '</b>, нова сніжка ще ліпиться! Спробуй через <b>' + minutes + ' хв</b>.',
       { parse_mode: 'HTML' },
     );
     return true;
   }
 
   const phrases = [
-    ❄️⛄ <b>${senderName}</b> вліпив(ла) сніжкою прямо в обличчя <b>${targetName}</b>!,
-    ❄️🎯 <b>${senderName}</b> прицільно закидав(ла) сніжками <b>${targetName}</b>!,
-    ❄️🌨 <b>${senderName}</b> влаштував(ла) сніговий обстріл для <b>${targetName}</b>!,
+    '❄️⛄ <b>' + senderName + '</b> вліпив(ла) сніжкою прямо в обличчя <b>' + targetName + '</b>!',
+    '❄️🎯 <b>' + senderName + '</b> прицільно закидав(ла) сніжками <b>' + targetName + '</b>!',
+    '❄️🌨 <b>' + senderName + '</b> влаштував(ла) сніговий обстріл для <b>' + targetName + '</b>!',
   ];
   const phrase = phrases[Math.floor(Math.random() * phrases.length)];
   await sendMessage(
     message.chat.id,
-    ${phrase}\nОтримано: <b>+${reward} ❄️</b> (баланс: <b>${result.total} ❄️</b>),
+    phrase + '\nОтримано: <b>+' + reward + ' ❄️</b> (баланс: <b>' + result.total + ' ❄️</b>)',
     { parse_mode: 'HTML' },
   );
   return true;
