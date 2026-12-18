@@ -283,6 +283,113 @@ function normalizeRpText(text) {
   return String(text).trim().toLocaleLowerCase('uk-UA').replace(/[.!?,;:]+$/u, '');
 }
 
+function getTodayKey() {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' });
+}
+
+function formatChatMemberMention(member) {
+  if (member.username) return '@' + member.username;
+  return '<a href="tg://user?id=' + member.id + '">' + escapeHtml(member.name || 'Гравець') + '</a>';
+}
+
+async function runDailySingleTitle(chatId, type) {
+  const today = getTodayKey();
+  const chatRef = db.collection('chats').doc(String(chatId));
+  const dailyRef = chatRef.collection('dailyEvents').doc(type + '_' + today);
+
+  const existing = await dailyRef.get();
+  if (existing.exists) {
+    const data = existing.data();
+    const mention = formatChatMemberMention(data.winner);
+    if (type === 'perch') {
+      await sendMessage(
+        chatId,
+        '🐟 Окуня дня сьогодні вже обрано! Це — <b>' + mention + '</b>. Не забудьте погодувати!',
+        { parse_mode: 'HTML' },
+      );
+    } else {
+      await sendMessage(
+        chatId,
+        '👑 Красунчик дня сьогодні вже визначений! Це — <b>' + mention + '</b> ✨',
+        { parse_mode: 'HTML' },
+      );
+    }
+    return;
+  }
+
+  const membersSnap = await chatRef.collection('members').get();
+  const members = membersSnap.docs.map((doc) => doc.data()).filter((m) => m && m.id);
+  if (!members.length) {
+    await sendMessage(chatId, 'Поки що замало активних учасників у чаті. Напишіть ще кілька повідомлень!');
+    return;
+  }
+
+  const winner = members[Math.floor(Math.random() * members.length)];
+  await dailyRef.set({ winner, createdAt: Date.now() });
+  const mention = formatChatMemberMention(winner);
+
+  if (type === 'perch') {
+    const phrases = [
+      '🐟 Барабанний дріб... Почесне звання <b>Окуня дня</b> отримує ' + mention + '! 🎣',
+      '🐟 Увага чату! Сьогодні головний <b>Окунь дня</b> — ' + mention + '! Тримайте вудки напоготові.',
+      '🐟 Зірки та річка вирішили: <b>Окунь дня</b> сьогодні — ' + mention + '! 🌊',
+    ];
+    await sendMessage(chatId, phrases[Math.floor(Math.random() * phrases.length)], { parse_mode: 'HTML' });
+  } else {
+    const phrases = [
+      '👑✨ Офіційно! <b>Красунчиком дня</b> у цьому чаті стає ' + mention + '! 💎',
+      '👑🔥 Уся увага сюди! Титул <b>Красунчик дня</b> забирає ' + mention + '! 😎',
+      '👑🌟 Сьогодні головна зірка та <b>Красунчик дня</b> — ' + mention + '!',
+    ];
+    await sendMessage(chatId, phrases[Math.floor(Math.random() * phrases.length)], { parse_mode: 'HTML' });
+  }
+}
+
+async function runDailyPair(chatId) {
+  const today = getTodayKey();
+  const chatRef = db.collection('chats').doc(String(chatId));
+  const dailyRef = chatRef.collection('dailyEvents').doc('pair_' + today);
+
+  const existing = await dailyRef.get();
+  if (existing.exists) {
+    const data = existing.data();
+    const m1 = formatChatMemberMention(data.first);
+    const m2 = formatChatMemberMention(data.second);
+    await sendMessage(
+      chatId,
+      '💘 Пара дня сьогодні вже склалася: ' + m1 + ' + ' + m2 + ' = ❤️ (Сумісність: <b>' + data.percent + '%</b>)',
+      { parse_mode: 'HTML' },
+    );
+    return;
+  }
+
+  const membersSnap = await chatRef.collection('members').get();
+  const members = membersSnap.docs.map((doc) => doc.data()).filter((m) => m && m.id);
+  if (members.length < 2) {
+    await sendMessage(chatId, 'Для вибору пари дня потрібно хоча б 2 активних учасники в чаті!');
+    return;
+  }
+
+  const firstIndex = Math.floor(Math.random() * members.length);
+  let secondIndex = Math.floor(Math.random() * (members.length - 1));
+  if (secondIndex >= firstIndex) secondIndex += 1;
+
+  const first = members[firstIndex];
+  const second = members[secondIndex];
+  const percent = 50 + Math.floor(Math.random() * 51);
+
+  await dailyRef.set({ first, second, percent, createdAt: Date.now() });
+  const m1 = formatChatMemberMention(first);
+  const m2 = formatChatMemberMention(second);
+
+  await sendMessage(
+    chatId,
+    '💘 <b>Зірки зійшлися! Пара дня в цьому чаті:</b>\n'
+      + m1 + ' + ' + m2 + ' = ❤️\n'
+      + '🔥 Сумісність: <b>' + percent + '%</b>!',
+    { parse_mode: 'HTML' },
+  );
+}
 async function setGroupRpState(message, value) {
   if (!isGroup(message.chat)) {
     await sendMessage(message.chat.id, 'Керувати РП-діями можна лише в груповому чаті.');
@@ -2178,6 +2285,18 @@ onUpdate('message', async (context) => {
     }
 
     if (!isGroup(message.chat)) return;
+    if (/^!?(хто окунь|окунь дня)\??$/i.test(text)) {
+      await runDailySingleTitle(message.chat.id, 'perch');
+      return;
+    }
+    if (/^!?(красунчик дня|хто красунчик)\??$/i.test(text)) {
+      await runDailySingleTitle(message.chat.id, 'handsome');
+      return;
+    }
+    if (/^!?(пара дня|шип)\??$/i.test(text)) {
+      await runDailyPair(message.chat.id);
+      return;
+    }
     const match = text.match(/^зіграти в (монетку|кубика)\s+(\d+)$/i);
     if (!match) return;
 
