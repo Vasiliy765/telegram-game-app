@@ -2028,11 +2028,11 @@ onUpdate('message', async (context) => {
     if (/^!?магазин$/i.test(text)) {
       await sendMessage(
         message.chat.id,
-        🛍️ <b>${escapeHtml(displayName(message.from))}</b>, зазирни в магазин «Таємного Клубу» тут:,
+        '🛍️ <b>' + escapeHtml(displayName(message.from)) + '</b>, зазирни в магазин «Таємного Клубу» тут:',
         {
           parse_mode: 'HTML',
           reply_markup: {
-            inline_keyboard: [[{ text: '🛍️ Відкрити магазин', url: ${DIRECT_APP_URL}?startapp=store }]],
+            inline_keyboard: [[{ text: '🛍️ Відкрити магазин', url: DIRECT_APP_URL + '?startapp=store' }]],
           },
         },
       );
@@ -2041,11 +2041,11 @@ onUpdate('message', async (context) => {
     if (/^!?квести$/i.test(text)) {
       await sendMessage(
         message.chat.id,
-        🎯 <b>${escapeHtml(displayName(message.from))}</b>, перевір свої дійсні квести тут:,
+        '🎯 <b>' + escapeHtml(displayName(message.from)) + '</b>, перевір свої дійсні квести тут:',
         {
           parse_mode: 'HTML',
           reply_markup: {
-            inline_keyboard: [[{ text: '🎯 Мої квести', url: ${DIRECT_APP_URL}?startapp=quests }]],
+            inline_keyboard: [[{ text: '🎯 Мої квести', url: DIRECT_APP_URL + '?startapp=quests' }]],
           },
         },
       );
