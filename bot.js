@@ -40,6 +40,7 @@ const npcSystem = new NpcSystem({
 const updateContext = new AsyncLocalStorage();
 const WEBAPP_URL = 'https://vasiliy765.github.io/telegram-game-app/';
 const WEBAPP_ORIGIN = new URL(WEBAPP_URL).origin;
+const DIRECT_APP_URL = 'https://t.me';
 const ADMIN_USER_STATUS_PATH = '/api/admin/user-status';
 const ADMIN_SHOP_PRICING_PATH = '/api/admin/shop-pricing';
 const ADMIN_NPC_PATH = '/api/admin/npc';
@@ -2260,8 +2261,8 @@ async function configureCommandMenus() {
     ...['uk', 'ru', 'en'].map((language_code) => bot.api.deleteMyCommands({ language_code })),
   ]);
   await bot.api.setMyCommands({
-    commands: BOT_COMMANDS,
-    scope: { type: 'default' },
+    commands: [],
+    scope: { type: 'all_group_chats' },
   });
   await bot.api.setMyCommands({
     commands: BOT_COMMANDS,
