@@ -708,14 +708,24 @@ async function sendReferral(chatId, user) {
   );
 }
 
-async function saveGroupChat(chat) {
+async function saveGroupChat(chat, user = null) {
   if (!isGroup(chat)) return;
-  await db.collection('chats').doc(String(chat.id)).set({
+  const chatRef = db.collection('chats').doc(String(chat.id));
+  await chatRef.set({
     id: chat.id,
-    title: chat.title || chat.username || `Група ${chat.id}`,
+    title: chat.title  chat.username  'Група ' + chat.id,
     type: chat.type,
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
   }, { merge: true });
+
+  if (user && !user.is_bot && user.id != null) {
+    await chatRef.collection('members').doc(String(user.id)).set({
+      id: user.id,
+      name: displayName(user),
+      username: user.username || '',
+      updatedAt: Date.now(),
+    }, { merge: true });
+  }
 }
 
 function onUpdate(eventName, handler) {
@@ -753,9 +763,8 @@ function onUpdate(eventName, handler) {
 
       if (chat && isGroup(chat)) {
         try {
-          await saveGroupChat(chat);
+          await saveGroupChat(chat, user);
         } catch (error) {
-          console.error('Failed to save active group chat:', error);
         }
       }
       return handler(context);
