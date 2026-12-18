@@ -40,7 +40,7 @@ const npcSystem = new NpcSystem({
 const updateContext = new AsyncLocalStorage();
 const WEBAPP_URL = 'https://vasiliy765.github.io/telegram-game-app/';
 const WEBAPP_ORIGIN = new URL(WEBAPP_URL).origin;
-const DIRECT_APP_URL = 'https://t.me';
+const DIRECT_APP_URL = ['https://t.me', 'SecretAgentGame646Bot', 'play'].join('/');
 const ADMIN_USER_STATUS_PATH = '/api/admin/user-status';
 const ADMIN_SHOP_PRICING_PATH = '/api/admin/shop-pricing';
 const ADMIN_NPC_PATH = '/api/admin/npc';
@@ -2025,6 +2025,7 @@ onUpdate('message', async (context) => {
     if (/^(зп|зарплата)$/i.test(text)) {
       await sendSalary(message.chat.id, message.from);
       return;
+    }
     if (/^!?магазин$/i.test(text)) {
       await sendMessage(
         message.chat.id,
@@ -2279,16 +2280,22 @@ function sendJson(response, statusCode, data) {
 }
 
 async function configureCommandMenus() {
-  await Promise.all([
-    bot.api.deleteMyCommands(),
-    bot.api.deleteMyCommands({ scope: { type: 'all_private_chats' } }),
-    bot.api.deleteMyCommands({ scope: { type: 'all_group_chats' } }),
-    ...['uk', 'ru', 'en'].map((language_code) => bot.api.deleteMyCommands({ language_code })),
-  ]);
-  await bot.api.setMyCommands({
-    commands: [],
-    scope: { type: 'all_group_chats' },
-  });
+  const langs = [undefined, 'uk', 'ru', 'en'];
+  const groupScopes = [
+    { type: 'all_group_chats' },
+    { type: 'all_chat_administrators' },
+  ];
+
+  for (const lang of langs) {
+    const langOpt = lang ? { language_code: lang } : {};
+    await bot.api.deleteMyCommands(langOpt).catch(() => {});
+    await bot.api.deleteMyCommands({ scope: { type: 'all_private_chats' }, ...langOpt }).catch(() => {});
+    for (const scope of groupScopes) {
+      await bot.api.deleteMyCommands({ scope, ...langOpt }).catch(() => {});
+      await bot.api.setMyCommands({ commands: [], scope, ...langOpt }).catch(() => {});
+    }
+  }
+
   await bot.api.setMyCommands({
     commands: BOT_COMMANDS,
     scope: { type: 'all_private_chats' },
