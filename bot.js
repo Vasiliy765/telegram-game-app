@@ -820,7 +820,7 @@ async function saveGroupChat(chat, user = null) {
   const chatRef = db.collection('chats').doc(String(chat.id));
   await chatRef.set({
     id: chat.id,
-    title: String(chat.title  chat.username  ('Група ' + chat.id)),
+    title: [chat.title, chat.username, 'Група ' + chat.id].find(Boolean),
     type: chat.type,
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
   }, { merge: true });
