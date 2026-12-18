@@ -507,12 +507,12 @@ async function sendChannelBonusPrompt(chatId, user) {
     '🎁 <b>Тимчасова акція Таємного Клубу!</b>\n'
       + 'Підпишись на наш канал новин і забери одноразовий бонус:\n'
       + '💰 <b>+5 000 монет</b> та 💎 <b>+50 діамантів</b>!\n\n'
-      + ⏳ До кінця акції залишилося приблизно <b>${daysLeft} дн.</b>,
+      + '⏳ До кінця акції залишилося приблизно <b>' + daysLeft + ' дн.</b>',
     {
       parse_mode: 'HTML',
       reply_markup: {
         inline_keyboard: [
-          [{ text: '📢 Підписатися на канал', url: 'https://t.me' }],
+          [{ text: '📢 Підписатися на канал', url: ['https://t.me', 's_ecret_club_bot'].join('/') }],
           [{ text: '✅ Перевірити та забрати', callback_data: 'claim_channel_bonus' }],
         ],
       },
@@ -585,7 +585,7 @@ async function claimChannelBonus(context) {
   } catch {}
   await sendMessage(
     context.callbackQuery.message.chat.id,
-    🎉 <b>${escapeHtml(displayName(user))}</b> отримав(ла) бонус за підписку: <b>+5 000 🪙</b> та <b>+50 💎</b>!,
+    '🎉 <b>' + escapeHtml(displayName(user)) + '</b> отримав(ла) бонус за підписку: <b>+5 000 🪙</b> та <b>+50 💎</b>!',
     { parse_mode: 'HTML' },
   );
 }
