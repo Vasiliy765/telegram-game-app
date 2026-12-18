@@ -41,6 +41,8 @@ const updateContext = new AsyncLocalStorage();
 const WEBAPP_URL = 'https://vasiliy765.github.io/telegram-game-app/';
 const WEBAPP_ORIGIN = new URL(WEBAPP_URL).origin;
 const DIRECT_APP_URL = ['https://t.me', 'SecretAgentGame646Bot', 'play'].join('/');
+const PROMO_CHANNEL_USERNAME = '@s_ecret_club_bot';
+const PROMO_CHANNEL_DEADLINE = new Date('2026-12-28T23:59:59+02:00').getTime();
 const ADMIN_USER_STATUS_PATH = '/api/admin/user-status';
 const ADMIN_SHOP_PRICING_PATH = '/api/admin/shop-pricing';
 const ADMIN_NPC_PATH = '/api/admin/npc';
@@ -485,6 +487,108 @@ async function processRpAction(message) {
   return true;
 }
 
+async function sendChannelBonusPrompt(chatId, user) {
+  const now = Date.now();
+  if (now > PROMO_CHANNEL_DEADLINE) {
+    await sendMessage(chatId, '⏳ На жаль, ця акція вже завершилася.');
+    return;
+  }
+
+  await ensureUser(user);
+  const snapshot = await users.doc(telegramId(user)).get();
+  if (snapshot.get('promoChannel10dClaimed') === true) {
+    await sendMessage(chatId, '✅ Ти вже забрав(ла) свій одноразовий бонус за підписку на канал!');
+    return;
+  }
+
+  const daysLeft = Math.max(1, Math.ceil((PROMO_CHANNEL_DEADLINE - now) / (24 * 60 * 60 * 1000)));
+  await sendMessage(
+    chatId,
+    '🎁 <b>Тимчасова акція Таємного Клубу!</b>\n'
+      + 'Підпишись на наш канал новин і забери одноразовий бонус:\n'
+      + '💰 <b>+5 000 монет</b> та 💎 <b>+50 діамантів</b>!\n\n'
+      + ⏳ До кінця акції залишилося приблизно <b>${daysLeft} дн.</b>,
+    {
+      parse_mode: 'HTML',
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '📢 Підписатися на канал', url: 'https://t.me' }],
+          [{ text: '✅ Перевірити та забрати', callback_data: 'claim_channel_bonus' }],
+        ],
+      },
+    },
+  );
+}
+
+async function claimChannelBonus(context) {
+  const user = context.from;
+  const now = Date.now();
+  if (now > PROMO_CHANNEL_DEADLINE) {
+    await answerCallbackQuery(context, { text: '⏳ Акція вже завершилася!', show_alert: true });
+    return;
+  }
+
+  let member;
+  try {
+    member = await bot.api.getChatMember({
+      chat_id: PROMO_CHANNEL_USERNAME,
+      user_id: user.id,
+    });
+  } catch (error) {
+    console.error('Channel subscription check failed:', error);
+    await answerCallbackQuery(context, {
+      text: 'Не вдалося перевірити підписку. Спробуй через кілька секунд.',
+      show_alert: true,
+    });
+    return;
+  }
+
+  if (!['creator', 'administrator', 'member', 'restricted'].includes(member.status)) {
+    await answerCallbackQuery(context, {
+      text: '❌ Ти ще не підписався на канал! Натисни першу кнопку, підпишись і спробуй знову.',
+      show_alert: true,
+    });
+    return;
+  }
+
+  await ensureUser(user);
+  const userRef = users.doc(telegramId(user));
+  const result = await db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(userRef);
+    if (snapshot.get('promoChannel10dClaimed') === true) {
+      return { status: 'already' };
+    }
+    const currentBalance = Math.round(Number(snapshot.get('balance')) || 0);
+    const currentDiamonds = Math.round(Number(snapshot.get('diamonds')) || 0);
+    transaction.update(userRef, {
+      balance: currentBalance + 5000,
+      diamonds: currentDiamonds + 50,
+      promoChannel10dClaimed: true,
+    });
+    return { status: 'claimed' };
+  });
+
+  if (result.status === 'already') {
+    await answerCallbackQuery(context, {
+      text: '✅ Ти вже отримував(ла) цей бонус раніше!',
+      show_alert: true,
+    });
+    return;
+  }
+
+  await answerCallbackQuery(context, {
+    text: '🎉 Вітаємо! Нараховано +5 000 🪙 та +50 💎!',
+    show_alert: true,
+  });
+  try {
+    await editMessageReplyMarkup(context, { inline_keyboard: [] });
+  } catch {}
+  await sendMessage(
+    context.callbackQuery.message.chat.id,
+    🎉 <b>${escapeHtml(displayName(user))}</b> отримав(ла) бонус за підписку: <b>+5 000 🪙</b> та <b>+50 💎</b>!,
+    { parse_mode: 'HTML' },
+  );
+}
 async function sendStart(chatId, chatType, user, startPayload = '') {
   await ensureUser(user);
   const referralMatch = typeof startPayload === 'string'
@@ -1963,6 +2067,9 @@ onUpdate('message', async (context) => {
         case 'shop':
           await sendDiamondsShop(message.chat.id, message.from);
           return;
+        case 'bonus':
+          await sendChannelBonusPrompt(message.chat.id, message.from);
+          return;
         case 'help':
           await sendHelp(message.chat.id);
           return;
@@ -2052,6 +2159,10 @@ onUpdate('message', async (context) => {
       );
       return;
     }
+    if (/^!?бонус$/i.test(text)) {
+      await sendChannelBonusPrompt(message.chat.id, message.from);
+      return;
+    }
     if (/^донат$/i.test(text)) {
       await sendDiamondsShop(message.chat.id, message.from);
       return;
@@ -2126,6 +2237,10 @@ bot.on('pre_checkout_query', async (context) => {
 onUpdate('callback_query', async (context) => {
   const query = context.callbackQuery;
   const callbackMessage = query?.message;
+  if (query?.data === 'claim_channel_bonus') {
+    await claimChannelBonus(context);
+    return;
+  }
   const supportReply = query?.data?.match(/^reply_support_(\d{1,20})$/);
   if (supportReply) {
     if (telegramId(context.from) !== ADMIN_ID) {
