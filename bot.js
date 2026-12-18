@@ -2025,8 +2025,33 @@ onUpdate('message', async (context) => {
     if (/^(зп|зарплата)$/i.test(text)) {
       await sendSalary(message.chat.id, message.from);
       return;
+    if (/^!?магазин$/i.test(text)) {
+      await sendMessage(
+        message.chat.id,
+        🛍️ <b>${escapeHtml(displayName(message.from))}</b>, зазирни в магазин «Таємного Клубу» тут:,
+        {
+          parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [[{ text: '🛍️ Відкрити магазин', url: ${DIRECT_APP_URL}?startapp=store }]],
+          },
+        },
+      );
+      return;
     }
-    if (/^(магазин|донат)$/i.test(text)) {
+    if (/^!?квести$/i.test(text)) {
+      await sendMessage(
+        message.chat.id,
+        🎯 <b>${escapeHtml(displayName(message.from))}</b>, перевір свої дійсні квести тут:,
+        {
+          parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [[{ text: '🎯 Мої квести', url: ${DIRECT_APP_URL}?startapp=quests }]],
+          },
+        },
+      );
+      return;
+    }
+    if (/^донат$/i.test(text)) {
       await sendDiamondsShop(message.chat.id, message.from);
       return;
     }
