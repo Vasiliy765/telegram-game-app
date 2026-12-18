@@ -601,6 +601,13 @@
       if (window.hasIncomingRoomInvite?.('battleship')) {
         window.openBattleshipScreen?.();
       }
+
+      const startParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param;
+      if (startParam === 'store') {
+        document.querySelector('.nav-item[data-view="store"]')?.click();
+      } else if (startParam === 'quests') {
+        document.querySelector('.nav-item[data-view="home"]')?.click();
+      }
     });
   </script>
   </div>
