@@ -385,7 +385,13 @@
     const name = typeof player?.name === 'string' ? player.name.trim() : '';
     const isVip = Number(player?.vipUntil || 0) > Date.now();
     const npcAvatar = typeof player?.avatar === 'string' ? player.avatar : '';
-    const initial = fallback || npcAvatar || name.charAt(0).toUpperCase() || '👤';
+    let initial = '👤';
+    if (fallback) initial = fallback;
+    else if (npcAvatar) initial = npcAvatar;
+    else if (name) initial = name.charAt(0).toUpperCase();
+    const rawUsername = typeof player?.username === 'string'
+      ? player.username.replace(/^@/, '').trim()
+      : '';
     const photoUrl = typeof player?.photoUrl === 'string'
       ? player.photoUrl
       : typeof player?.photo_url === 'string'
@@ -396,31 +402,42 @@
     if (player?.telegramId) element.dataset.telegramId = String(player.telegramId);
     else delete element.dataset.telegramId;
 
-    let safePhotoUrl = '';
+    const candidates = [];
     if (photoUrl) {
       try {
         const parsed = new URL(photoUrl, window.location.href);
-        if (parsed.protocol === 'https:') safePhotoUrl = parsed.href;
+        if (parsed.protocol === 'https:') candidates.push(parsed.href);
       } catch (error) {
         console.warn('Ignoring an invalid Telegram profile photo URL.', error);
       }
     }
-    if (safePhotoUrl) {
+    if (rawUsername) {
+      const encodedUser = encodeURIComponent(rawUsername);
+      candidates.push('https://' + 'unavatar.io' + '/telegram/' + encodedUser + '?fallback=false');
+      candidates.push('https://' + 't.me' + '/i/userpic/320/' + encodedUser + '.jpg');
+    }
+
+    const uniqueCandidates = [...new Set(candidates)];
+    if (uniqueCandidates.length) {
+      let attempt = 0;
       const image = document.createElement('img');
       image.className = 'player-avatar-image';
-      image.src = safePhotoUrl;
       image.alt = '';
-      image.referrerPolicy = 'no-referrer';
       image.onerror = () => {
-        image.remove();
-        element.textContent = initial;
-        addVipAvatarBadge(element, isVip);
+        attempt += 1;
+        if (attempt < uniqueCandidates.length) {
+          image.src = uniqueCandidates[attempt];
+        } else {
+          image.remove();
+          element.textContent = initial;
+          addVipAvatarBadge(element, isVip);
+        }
       };
+      image.src = uniqueCandidates[0];
       element.replaceChildren(image);
     }
     addVipAvatarBadge(element, isVip);
   };
-
   function addVipAvatarBadge(element, isVip) {
     element.querySelector('.vip-avatar-badge')?.remove();
     if (!isVip) return;
