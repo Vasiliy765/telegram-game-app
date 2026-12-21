@@ -1,7 +1,7 @@
 /* ==== Зимовий івент: Сніжки та Новорічні скіни РП-дій (до 05.01.2027 23:59) ==== */
 const SNOWBALL_COOLDOWN_MS = 30 * 60 * 1000;
 const WINTER_EVENT_END_MS = Date.parse('2027-01-05T23:59:59+02:00');
-const RAW_SKINS_URL = 'https://' + 'raw.githubusercontent.com' + '/Vasiliy765/telegram-game-app/main/skins/rp';
+const RAW_SKINS_URL = 'https://raw.githubusercontent.com/Vasiliy765/telegram-game-app/main/skins/rp';
 
 const RP_SKIN_CONFIG = {
   rp_hit_ny: {
@@ -72,8 +72,7 @@ function isWinterEventActive() {
 function getSnowballBalanceLine(snapshot, formatCoins) {
   if (!isWinterEventActive()) return '';
   const count = Math.round(Number(snapshot?.get?.('snowballs')) || 0);
-  return '
-❄️ Сніжки: <b>' + formatCoins(count) + '</b>';
+  return '\n❄️ Сніжки: <b>' + formatCoins(count) + '</b>';
 }
 
 async function getActiveRpSkinForCommand(users, userId, commandText) {
@@ -167,8 +166,7 @@ async function handleSnowballRp({
   const phrase = phrases[Math.floor(Math.random() * phrases.length)];
   await sendMessage(
     message.chat.id,
-    phrase + '
-Отримано: <b>+' + reward + ' ❄️</b> (баланс: <b>' + result.total + ' ❄️</b>)',
+    phrase + '\nОтримано: <b>+' + reward + ' ❄️</b> (баланс: <b>' + result.total + ' ❄️</b>)',
     { parse_mode: 'HTML' },
   );
   return true;
