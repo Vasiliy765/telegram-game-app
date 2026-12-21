@@ -1,7 +1,7 @@
 window.DurakMultiplayer = (() => {
   const C = CARDS;
-  const BOT_TURN_DELAY = 1200;
-  const TAKE_RESOLUTION_DELAY = 4500;
+  const BOT_TURN_DELAY = 850;
+  const TAKE_RESOLUTION_DELAY = 2500;
   const $ = (id) => document.getElementById(id);
   let game = null;
   let botTimer = null;
@@ -1126,7 +1126,11 @@ window.DurakMultiplayer = (() => {
       button.setAttribute('aria-label', `Зіграти ${C.rankLabel(card.rank)}${C.SUITS[card.suit].sym}`);
       const face = createCardFace(card);
       if (face) button.appendChild(face);
-      button.addEventListener('click', () => playCard(index));
+      button.addEventListener('click', () => {
+      button.style.opacity = '0.55';
+      button.style.transform = 'translateY(-14px)';
+      playCard(index);
+    });
       handEl.appendChild(button);
     });
 
@@ -1228,10 +1232,17 @@ window.DurakMultiplayer = (() => {
       game.onAction({ type: 'take' });
       return true;
     }
+    const ranks = ranksOnTable();
+    const canAnyoneToss = game.tablePairs.length < 6 &&
+      unbeatenAttackCount() < playerHandSize(game.players[playerIndex]) &&
+      game.players.some((p, idx) =>
+        !p.isOut && idx !== playerIndex &&
+        (p.isBot ? p.hand.some((c) => ranks.has(normalizedRank(c.rank))) : playerHandSize(p) > 0)
+      );
     game.isTaking = true;
-    game.takeDeadline = Date.now() + TAKE_RESOLUTION_DELAY;
+    game.takeDeadline = Date.now() + (canAnyoneToss ? TAKE_RESOLUTION_DELAY : 700);
     resetPasses();
-    setMessage(`${game.players[playerIndex].name} бере карти.`);
+    setMessage(game.players[playerIndex].name + ' бере карти.');
     playSweepSound();
     publish();
     scheduleTakeResolution();
