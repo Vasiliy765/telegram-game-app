@@ -937,14 +937,6 @@ window.DurakMultiplayer = (() => {
     const defender = game.players[game.defenderIndex];
     const isLocalAttacker = game.localPlayerIndex === game.attackerIndex;
     const isLocalDefender = game.localPlayerIndex === game.defenderIndex;
-    const attackerLabel = isLocalAttacker ? 'Твій хід' : Ходить ${attacker.name};
-    const defenderLabel = isLocalDefender ? 'на тебе' : на ${defender.name};
-
-    const localPlayer = game.players[game.localPlayerIndex];
-    const attacker = game.players[game.attackerIndex];
-    const defender = game.players[game.defenderIndex];
-    const isLocalAttacker = game.localPlayerIndex === game.attackerIndex;
-    const isLocalDefender = game.localPlayerIndex === game.defenderIndex;
     const attackerLabel = isLocalAttacker ? 'Твій хід' : 'Ходить ' + attacker.name;
     const defenderLabel = isLocalDefender ? 'на тебе' : 'на ' + defender.name;
 
