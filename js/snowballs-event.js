@@ -1,7 +1,7 @@
 /* ==== Зимовий івент: Сніжки та Новорічні скіни РП-дій (до 05.01.2027 23:59) ==== */
 const SNOWBALL_COOLDOWN_MS = 30 * 60 * 1000;
 const WINTER_EVENT_END_MS = Date.parse('2027-01-05T23:59:59+02:00');
-const RAW_SKINS_URL = 'https://raw.githubusercontent.com/Vasiliy765/telegram-game-app/main/skins/rp';
+const RAW_SKINS_URL = 'https://' + 'raw.githubusercontent.com' + '/Vasiliy765/telegram-game-app/main/skins/rp';
 
 const RP_SKIN_CONFIG = {
   rp_hit_ny: {
@@ -28,6 +28,26 @@ const RP_SKIN_CONFIG = {
     image: RAW_SKINS_URL + '/rp_hug_ny.png',
     caption: (from, to) => '🤗❄️ <b>' + from + '</b> тепло по-святковому обійняв(ла) <b>' + to + '</b>!',
   },
+  rp_hit_street: {
+    image: RAW_SKINS_URL + '/hit.png.jpg',
+    caption: (from, to) => '🥊🔥 <b>' + from + '</b> смачно вліпив(ла) супер-ляпаса <b>' + to + '</b>!',
+  },
+  rp_thanks_street: {
+    image: RAW_SKINS_URL + '/thanks.png.jpg',
+    caption: (from, to) => '💐✨ <b>' + from + '</b> від щирого серця подякував(ла) <b>' + to + '</b>!',
+  },
+  rp_hug_street: {
+    image: RAW_SKINS_URL + '/hug.png.jpg',
+    caption: (from, to) => '🤗💖 <b>' + from + '</b> міцно-міцно обійняв(ла) <b>' + to + '</b>!',
+  },
+  rp_kiss_street: {
+    image: RAW_SKINS_URL + '/kiss.png.jpg',
+    caption: (from, to) => '😘💋 <b>' + from + '</b> послав(ла) палкий поцілунок <b>' + to + '</b>!',
+  },
+  rp_tie_street: {
+    image: RAW_SKINS_URL + '/tie.png.jpg',
+    caption: (from, to) => '🎀🪢 <b>' + from + '</b> надійно зв’язав(ла) святковою стрічкою <b>' + to + '</b>!',
+  },
 };
 
 const RP_COMMAND_TO_ACTION = {
@@ -41,6 +61,8 @@ const RP_COMMAND_TO_ACTION = {
   'облити водою': 'облити',
   'поцілувати': 'поцілувати',
   'обійняти': 'обійняти',
+  "зв'язати": "зв'язати",
+  'зв’язати': "зв'язати",
 };
 
 function isWinterEventActive() {
@@ -50,7 +72,8 @@ function isWinterEventActive() {
 function getSnowballBalanceLine(snapshot, formatCoins) {
   if (!isWinterEventActive()) return '';
   const count = Math.round(Number(snapshot?.get?.('snowballs')) || 0);
-  return '\n❄️ Сніжки: <b>' + formatCoins(count) + '</b>';
+  return '
+❄️ Сніжки: <b>' + formatCoins(count) + '</b>';
 }
 
 async function getActiveRpSkinForCommand(users, userId, commandText) {
@@ -144,7 +167,8 @@ async function handleSnowballRp({
   const phrase = phrases[Math.floor(Math.random() * phrases.length)];
   await sendMessage(
     message.chat.id,
-    phrase + '\nОтримано: <b>+' + reward + ' ❄️</b> (баланс: <b>' + result.total + ' ❄️</b>)',
+    phrase + '
+Отримано: <b>+' + reward + ' ❄️</b> (баланс: <b>' + result.total + ' ❄️</b>)',
     { parse_mode: 'HTML' },
   );
   return true;
