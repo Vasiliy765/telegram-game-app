@@ -933,21 +933,43 @@ window.DurakMultiplayer = (() => {
     const actionsEl = $('durak-mp-actions');
 
     const localPlayer = game.players[game.localPlayerIndex];
+    const attacker = game.players[game.attackerIndex];
+    const defender = game.players[game.defenderIndex];
+    const isLocalAttacker = game.localPlayerIndex === game.attackerIndex;
+    const isLocalDefender = game.localPlayerIndex === game.defenderIndex;
+    const attackerLabel = isLocalAttacker ? 'Твій хід' : Ходить ${attacker.name};
+    const defenderLabel = isLocalDefender ? 'на тебе' : на ${defender.name};
+
+    const localPlayer = game.players[game.localPlayerIndex];
+    const attacker = game.players[game.attackerIndex];
+    const defender = game.players[game.defenderIndex];
+    const isLocalAttacker = game.localPlayerIndex === game.attackerIndex;
+    const isLocalDefender = game.localPlayerIndex === game.defenderIndex;
+    const attackerLabel = isLocalAttacker ? 'Твій хід' : 'Ходить ' + attacker.name;
+    const defenderLabel = isLocalDefender ? 'на тебе' : 'на ' + defender.name;
+
     if (game.gameOver) {
       status.textContent = game.message;
-    } else if (game.localPlayerIndex === game.defenderIndex) {
-      status.textContent = game.isTaking ? 'Бере карти' : openPair() ? 'Відбивайся' : 'Захисник';
-    } else if (game.passedPlayers[game.localPlayerIndex]) {
-      status.textContent = 'Пас прийнято';
-    } else if (game.tablePairs.length === 0) {
-      const attacker = game.players[game.attackerIndex];
-      status.textContent = attacker.isBot ? `Ходить ${attacker.name}` : 'Твій хід';
     } else if (game.isTaking) {
-      status.textContent = 'Можеш підкинути або пас';
+      status.textContent = isLocalDefender
+        ? 'Ти береш карти (чекаємо підкидання)'
+        : defender.name + ' бере · підкидання';
+    } else if (game.tablePairs.length === 0) {
+      status.textContent = attackerLabel + ' ➔ ' + defenderLabel;
+    } else if (openPair()) {
+      status.textContent = isLocalDefender
+        ? 'Відбивайся від ' + attacker.name
+        : 'Б’ється ' + defender.name + ' (атака ' + attacker.name + ')';
+    } else if (game.passedPlayers[game.localPlayerIndex]) {
+      status.textContent = 'Пас · ' + attacker.name + ' ➔ на ' + defender.name;
     } else if (allBeaten()) {
-      status.textContent = 'Твій хід';
+      status.textContent = isLocalDefender
+        ? 'Відбито · чекаємо ' + attacker.name
+        : isLocalAttacker
+          ? 'Твій хід (підкинути / бито) ➔ на ' + defender.name
+          : 'Підкидання ➔ на ' + defender.name;
     } else {
-      status.textContent = `Ходить ${game.players[game.defenderIndex].name}`;
+      status.textContent = attackerLabel + ' ➔ ' + defenderLabel;
     }
     if (lastAction) lastAction.textContent = game.lastAction || '';
     stock.textContent = game.deck.length;
