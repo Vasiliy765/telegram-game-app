@@ -1285,14 +1285,13 @@ window.DurakMultiplayer = (() => {
     if (!emoji) return;
     const targetId = String(senderId);
     const avatars = Array.from(document.querySelectorAll('.durak-mp-avatar, .durak-mp-own-avatar'));
-    const avatarEl = avatars.find((el) => String(el.dataset.playerId) === targetId);
-    if (!avatarEl) return;
-    const anchorEl = avatarEl.closest('.durak-mp-player') ? avatarEl.closest('.durak-mp-player') : avatarEl;
+    const avatarEl = avatars.find((el) => String(el.dataset.playerId) === targetId || String(el.dataset.telegramId) === targetId);
+    const anchorEl = avatarEl ? (avatarEl.closest('.durak-mp-player') || avatarEl) : document.body;
 
     anchorEl.querySelectorAll('.durak-mp-reaction-bubble').forEach((old) => old.remove());
 
     const bubble = document.createElement('div');
-    const isOwn = avatarEl.classList.contains('durak-mp-own-avatar');
+    const isOwn = avatarEl && avatarEl.classList.contains('durak-mp-own-avatar');
     bubble.className = isOwn ? 'durak-mp-reaction-bubble own' : 'durak-mp-reaction-bubble';
     bubble.setAttribute('aria-label', String(senderName ? senderName : 'Гравець') + ': ' + emoji);
     bubble.textContent = emoji;
