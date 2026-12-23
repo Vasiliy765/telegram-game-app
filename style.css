@@ -2615,3 +2615,63 @@ body,
   box-shadow: none !important;
   border: 0 !important;
 }
+/* ==== Оновлений стиль кнопок кімнати столу (як у BloodNexus) ==== */
+.room-controls {
+  gap: 10px !important;
+  margin-top: 6px !important;
+}
+
+.room-controls .btn {
+  min-height: 52px !important;
+  padding: 14px 20px !important;
+  border-radius: 15px !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  transition: transform 120ms ease, filter 140ms ease, background 140ms ease !important;
+}
+
+.room-controls .btn:active:not(:disabled) {
+  transform: scale(0.985) !important;
+}
+
+/* Головна кнопка: Почати гру / Готово */
+.room-controls .btn-ready {
+  border: 0 !important;
+  background: linear-gradient(180deg, #f24c58 0%, #e13946 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 26px rgba(239, 68, 83, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+.room-controls .btn-ready:hover:not(:disabled) {
+  filter: brightness(1.06) !important;
+}
+
+/* Другорядні кнопки: Запросити гравців, Скопіювати посилання, Додати суперника */
+.room-controls .btn-invite,
+.room-controls .btn-copy,
+.room-controls .btn-add-test {
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  background: #25262c !important;
+  color: #f3f4f6 !important;
+  box-shadow: none !important;
+}
+
+.room-controls .btn-invite:hover:not(:disabled),
+.room-controls .btn-copy:hover:not(:disabled),
+.room-controls .btn-add-test:hover:not(:disabled) {
+  background: #2e2f37 !important;
+}
+
+/* Кнопка виходу / закриття столу */
+.room-controls .btn-exit {
+  margin-top: 6px !important;
+  border: 1px solid rgba(244, 63, 94, 0.18) !important;
+  background: rgba(244, 63, 94, 0.12) !important;
+  color: #f85a68 !important;
+  box-shadow: none !important;
+}
+
+.room-controls .btn-exit:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.2) !important;
+}
