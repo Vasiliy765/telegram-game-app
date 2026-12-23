@@ -1553,16 +1553,6 @@ async function playItemGrowth({
   );
 }
 
-  const changeText = delta > 0 ? increaseText : decreaseText;
-  const change = Math.abs(delta);
-  await sendMessage(
-    chat.id,
-    <b>${userName}</b>, ${changeText} на <b>${change.toFixed(2)} см</b>\n
-      + ${measurementText} <b>${result.newSize.toFixed(2)} см</b>,
-    { parse_mode: 'HTML' },
-  );
-}
-
 async function sendItemTop(chat, sizeField, title, itemEmoji) {
   const collectionRef = isGroup(chat)
     ? db.collection('chats').doc(String(chat.id)).collection('members')
