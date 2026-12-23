@@ -1281,21 +1281,21 @@ window.DurakMultiplayer = (() => {
   }
 
   function showReaction(senderId, emoji, senderName = 'Гравець') {
-    if (senderId == null || typeof emoji !== 'string' || !emoji) return;
-    const bubble = document.createElement('div');
-    bubble.className = 'durak-mp-reaction-notice';
-    bubble.setAttribute('role', 'status');
-    bubble.setAttribute('aria-live', 'polite');
+    if (senderId == null  typeof emoji !== 'string'  !emoji) return;
+    const targetId = String(senderId);
+    const avatars = Array.from(document.querySelectorAll('.durak-mp-avatar, .durak-mp-own-avatar'));
+    const avatarEl = avatars.find((el) => String(el.dataset.playerId || '') === targetId);
+    const anchorEl = avatarEl?.closest('.durak-mp-player') || avatarEl;
+    if (!anchorEl) return;
 
-    const icon = document.createElement('span');
-    icon.className = 'durak-mp-reaction-notice-emoji';
-    icon.textContent = emoji;
-    const name = document.createElement('span');
-    name.className = 'durak-mp-reaction-notice-name';
-    name.textContent = String(senderName || 'Гравець');
-    bubble.append(icon, name);
-    document.body.appendChild(bubble);
-    setTimeout(() => bubble.remove(), 2200);
+    anchorEl.querySelectorAll('.durak-mp-reaction-bubble').forEach((old) => old.remove());
+
+    const bubble = document.createElement('div');
+    bubble.className = 'durak-mp-reaction-bubble' + (avatarEl?.classList.contains('durak-mp-own-avatar') ? ' own' : '');
+    bubble.setAttribute('aria-label', String(senderName || 'Гравець') + ': ' + emoji);
+    bubble.textContent = emoji;
+    anchorEl.appendChild(bubble);
+    setTimeout(() => bubble.remove(), 2100);
   }
 
   function startGame({
