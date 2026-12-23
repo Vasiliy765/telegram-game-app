@@ -2834,7 +2834,7 @@ const server = http.createServer((request, response) => {
 
 server.listen(process.env.PORT || 3000);
 
-const WEEKLY_PRIZES = new Array(3000, 2000, 1000); // Нагороди за 1, 2 та 3 місця
+const WEEKLY_PRIZES = new Array(3000, 2000, 1000);
 const RESET_DAY_OF_WEEK = 0; // 0 = Неділя (1 = Пн, 2 = Вт, 3 = Ср, 4 = Чт, 5 = Пт, 6 = Сб)
 const RESET_HOUR = 20; // О 20:00 за київським часом
 
@@ -2977,6 +2977,7 @@ function startWeeklySeasonScheduler() {
     }
   }, 60_000);
 }
+
 async function startBot() {
   await npcSystem.initialize();
   await bot.api.deleteWebhook({ drop_pending_updates: true });
@@ -2986,13 +2987,13 @@ async function startBot() {
 
   const polling = run(bot, {
     exitOnError: true,
-    allowedUpdates: ['message', 'callback_query', 'inline_query', 'pre_checkout_query', 'my_chat_member'],
+    allowedUpdates: ['message', 'callback_query', 'inline_query', 'pre_checkout_query'],
   });
   console.log('Бот успішно запущений!');
   await polling;
 }
 
 startBot().catch((error) => {
-  console.error('Telegram bot stopped unexpectedly:', error);
-  process.exitCode = 1;
+  console.error('Помилка запуску бота:', error);
+  process.exit(1);
 });
