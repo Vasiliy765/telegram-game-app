@@ -1281,7 +1281,8 @@ window.DurakMultiplayer = (() => {
   }
 
   function showReaction(senderId, emoji, senderName = 'Гравець') {
-    if (senderId == null  typeof emoji !== 'string'  !emoji) return;
+    if (!senderId) return;
+    if (!emoji) return;
     const targetId = String(senderId);
     const avatars = Array.from(document.querySelectorAll('.durak-mp-avatar, .durak-mp-own-avatar'));
     const avatarEl = avatars.find((el) => String(el.dataset.playerId || '') === targetId);
