@@ -1280,20 +1280,21 @@ window.DurakMultiplayer = (() => {
     render();
   }
 
-  function showReaction(senderId, emoji, senderName = 'Гравець') {
+  function showReaction(senderId, emoji, senderName) {
     if (!senderId) return;
     if (!emoji) return;
     const targetId = String(senderId);
     const avatars = Array.from(document.querySelectorAll('.durak-mp-avatar, .durak-mp-own-avatar'));
-    const avatarEl = avatars.find((el) => String(el.dataset.playerId || '') === targetId);
-    const anchorEl = avatarEl?.closest('.durak-mp-player') || avatarEl;
-    if (!anchorEl) return;
+    const avatarEl = avatars.find((el) => String(el.dataset.playerId) === targetId);
+    if (!avatarEl) return;
+    const anchorEl = avatarEl.closest('.durak-mp-player') ? avatarEl.closest('.durak-mp-player') : avatarEl;
 
     anchorEl.querySelectorAll('.durak-mp-reaction-bubble').forEach((old) => old.remove());
 
     const bubble = document.createElement('div');
-    bubble.className = 'durak-mp-reaction-bubble' + (avatarEl?.classList.contains('durak-mp-own-avatar') ? ' own' : '');
-    bubble.setAttribute('aria-label', String(senderName || 'Гравець') + ': ' + emoji);
+    const isOwn = avatarEl.classList.contains('durak-mp-own-avatar');
+    bubble.className = isOwn ? 'durak-mp-reaction-bubble own' : 'durak-mp-reaction-bubble';
+    bubble.setAttribute('aria-label', String(senderName ? senderName : 'Гравець') + ': ' + emoji);
     bubble.textContent = emoji;
     anchorEl.appendChild(bubble);
     setTimeout(() => bubble.remove(), 2100);
