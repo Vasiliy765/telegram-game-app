@@ -1491,7 +1491,7 @@ function randomItemDelta() {
 }
 
 async function playItemGrowth({
-  chatId,
+  chat,
   user,
   sizeField,
   timeField,
@@ -1500,28 +1500,32 @@ async function playItemGrowth({
   measurementText,
 }) {
   await ensureUser(user);
-  const userRef = users.doc(telegramId(user));
+  const groupMode = isGroup(chat);
+  const targetRef = groupMode
+    ? db.collection('chats').doc(String(chat.id)).collection('members').doc(telegramId(user))
+    : users.doc(telegramId(user));
+
   const now = Date.now();
   const delta = randomItemDelta();
   const result = await db.runTransaction(async (transaction) => {
-    const snapshot = await transaction.get(userRef);
-    if (!snapshot.exists) throw new Error('User profile disappeared during item growth.');
-
-    const savedSize = Number(snapshot.get(sizeField) ?? 0);
+    const snapshot = await transaction.get(targetRef);
+    const savedSize = Number(snapshot.exists ? (snapshot.get(sizeField) ?? 0) : 0);
     const currentSize = Number.isFinite(savedSize) ? savedSize : 0;
-    const lastUsedAt = Number(snapshot.get(timeField) ?? 0);
+    const lastUsedAt = Number(snapshot.exists ? (snapshot.get(timeField) ?? 0) : 0);
     const remainingMs = ITEM_GAME_COOLDOWN_MS - (now - lastUsedAt);
     if (Number.isFinite(lastUsedAt) && remainingMs > 0) {
       return { kind: 'cooldown', currentSize, remainingMs };
     }
 
     const newSize = Math.max(0, Number((currentSize + delta).toFixed(2)));
-    transaction.update(userRef, {
+    transaction.set(targetRef, {
+      id: user.id,
       [sizeField]: newSize,
       [timeField]: now,
       name: displayName(user),
       username: user.username || '',
-    });
+      updatedAt: now,
+    }, { merge: true });
     return { kind: 'updated', currentSize, newSize };
   });
 
@@ -1531,9 +1535,9 @@ async function playItemGrowth({
     const hours = Math.floor(minutesLeft / 60);
     const minutes = minutesLeft % 60;
     await sendMessage(
-      chatId,
-      `⏳ <b>${userName}</b>, наступна спроба буде доступна через ${hours} год ${minutes} хв! `
-        + `Поточний результат: <b>${result.currentSize.toFixed(2)} см</b>.`,
+      chat.id,
+      ⏳ <b>${userName}</b>, наступна спроба буде доступна через ${hours} год ${minutes} хв! 
+        + Поточний результат у цьому чаті: <b>${result.currentSize.toFixed(2)} см</b>.,
       { parse_mode: 'HTML' },
     );
     return;
@@ -1542,28 +1546,33 @@ async function playItemGrowth({
   const changeText = delta > 0 ? increaseText : decreaseText;
   const change = Math.abs(delta);
   await sendMessage(
-    chatId,
-    `<b>${userName}</b>, ${changeText} на <b>${change.toFixed(2)} см</b>\n`
-      + `${measurementText} <b>${result.newSize.toFixed(2)} см</b>`,
+    chat.id,
+    <b>${userName}</b>, ${changeText} на <b>${change.toFixed(2)} см</b>\n
+      + ${measurementText} <b>${result.newSize.toFixed(2)} см</b>,
     { parse_mode: 'HTML' },
   );
 }
 
-async function sendItemTop(chatId, sizeField, title, itemEmoji) {
-  const snapshot = await users.orderBy(sizeField, 'desc').limit(10).get();
-  if (snapshot.empty) {
-    await sendMessage(chatId, `Поки що рейтинг ${title.toLocaleLowerCase('uk-UA')} порожній.`);
+async function sendItemTop(chat, sizeField, title, itemEmoji) {
+  const collectionRef = isGroup(chat)
+    ? db.collection('chats').doc(String(chat.id)).collection('members')
+    : users;
+
+  const snapshot = await collectionRef.orderBy(sizeField, 'desc').limit(10).get();
+  const validDocs = snapshot.docs.filter((doc) => Number(doc.get(sizeField)) > 0);
+  if (!validDocs.length) {
+    await sendMessage(chat.id, 'Поки що рейтинг ' + title.toLocaleLowerCase('uk-UA') + ' у цьому чаті порожній.');
     return;
   }
 
-  const rows = snapshot.docs.map((doc, index) => {
+  const rows = validDocs.map((doc, index) => {
     const player = doc.data();
-    const playerName = escapeHtml(player.name || `Гравець ${player.id}`);
+    const playerName = escapeHtml(player.name || 'Гравець ' + player.id);
     const size = Number(player[sizeField]);
     const formattedSize = (Number.isFinite(size) ? size : 0).toFixed(2);
-    return `${index + 1}. <b>${playerName}</b> — ${itemEmoji} <b>${formattedSize} см</b>`;
+    return (index + 1) + '. <b>' + playerName + '</b> — ' + itemEmoji + ' <b>' + formattedSize + ' см</b>';
   });
-  await sendMessage(chatId, `<b>🏆 Топ-10 ${title}</b>\n${rows.join('\n')}`, {
+  await sendMessage(chat.id, '<b>🏆 Топ-10 ' + title + ' (сезон тижня)</b>\n' + rows.join('\n'), {
     parse_mode: 'HTML',
   });
 }
@@ -2203,7 +2212,7 @@ onUpdate('message', async (context) => {
     const text = message.text?.trim();
     if (/^(дік|дик)$/i.test(text || '')) {
       await playItemGrowth({
-        chatId: message.chat.id,
+        chat: message.chat,
         user: message.from,
         sizeField: 'itemASize',
         timeField: 'lastItemATime',
@@ -2215,7 +2224,7 @@ onUpdate('message', async (context) => {
     }
     if (/^(сісі|сиси)$/i.test(text || '')) {
       await playItemGrowth({
-        chatId: message.chat.id,
+        chat: message.chat,
         user: message.from,
         sizeField: 'itemBSize',
         timeField: 'lastItemBTime',
@@ -2226,11 +2235,11 @@ onUpdate('message', async (context) => {
       return;
     }
     if (/^топ діків$/i.test(text || '')) {
-      await sendItemTop(message.chat.id, 'itemASize', 'бананів', '🍌');
+      await sendItemTop(message.chat, 'itemASize', 'бананів', '🍌');
       return;
     }
     if (/^топ грудей$/i.test(text || '')) {
-      await sendItemTop(message.chat.id, 'itemBSize', 'грудей', '🍒');
+      await sendItemTop(message.chat, 'itemBSize', 'грудей', '🍒');
       return;
     }
 
@@ -2815,11 +2824,155 @@ const server = http.createServer((request, response) => {
 
 server.listen(process.env.PORT || 3000);
 
+const WEEKLY_PRIZES = new Array(3000, 2000, 1000); // Нагороди за 1, 2 та 3 місця
+const RESET_DAY_OF_WEEK = 0; // 0 = Неділя (1 = Пн, 2 = Вт, 3 = Ср, 4 = Чт, 5 = Пт, 6 = Сб)
+const RESET_HOUR = 20; // О 20:00 за київським часом
+
+function getKyivTimeParts() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Kyiv',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    weekday: 'short',
+    hour12: false,
+  }).formatToParts(now);
+
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  const dayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  return {
+    dateKey: map.year + '-' + map.month + '-' + map.day,
+    dayOfWeek: dayMap[map.weekday],
+    hour: Number(map.hour),
+  };
+}
+
+async function processWeeklySeasonForAllChats() {
+  const chatsSnap = await db.collection('chats').get();
+
+  for (const chatDoc of chatsSnap.docs) {
+    const chatId = chatDoc.id;
+    const membersRef = chatDoc.ref.collection('members');
+    const membersSnap = await membersRef.get();
+    if (membersSnap.empty) continue;
+
+    const members = membersSnap.docs.map((doc) => ({
+      ref: doc.ref,
+      id: String(doc.data().id || doc.id),
+      name: doc.data().name || 'Гравець ' + doc.id,
+      username: doc.data().username || '',
+      itemASize: Number(doc.data().itemASize) || 0,
+      itemBSize: Number(doc.data().itemBSize) || 0,
+    }));
+
+    const topDicks = members
+      .filter((m) => m.itemASize > 0)
+      .sort((a, b) => b.itemASize - a.itemASize)
+      .slice(0, 3);
+
+    const topBoobs = members
+      .filter((m) => m.itemBSize > 0)
+      .sort((a, b) => b.itemBSize - a.itemBSize)
+      .slice(0, 3);
+
+    if (!topDicks.length && !topBoobs.length) continue;
+
+    const rewardsByUserId = new Map();
+    topDicks.forEach((player, idx) => {
+      rewardsByUserId.set(player.id, (rewardsByUserId.get(player.id) || 0) + WEEKLY_PRIZES[idx]);
+    });
+    topBoobs.forEach((player, idx) => {
+      rewardsByUserId.set(player.id, (rewardsByUserId.get(player.id) || 0) + WEEKLY_PRIZES[idx]);
+    });
+
+    for (const [userId, prizeCoins] of rewardsByUserId.entries()) {
+      const userRef = users.doc(userId);
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(userRef);
+        if (snap.exists) {
+          tx.update(userRef, {
+            balance: admin.firestore.FieldValue.increment(prizeCoins),
+          });
+        }
+      });
+    }
+
+    const batch = db.batch();
+    let hasUpdates = false;
+    for (const m of members) {
+      if (m.itemASize > 0 || m.itemBSize > 0) {
+        batch.update(m.ref, { itemASize: 0, itemBSize: 0 });
+        hasUpdates = true;
+      }
+    }
+    if (hasUpdates) await batch.commit();
+
+    const medals = ['🥇', '🥈', '🥉'];
+    let report = '🏆 <b>ПІДСУМКИ ТИЖНЯ У ЧАТІ!</b> 🏆\n'
+      + 'Тижневий сезон завершено! Розміри обнулено до <b>0 см</b>, а лідери отримують нагороди:\n\n';
+
+    if (topDicks.length) {
+      const dickLines = topDicks.map((p, idx) => {
+        const mention = p.username ? '@' + p.username : escapeHtml(p.name);
+        return medals[idx] + ' ' + mention + ' (<b>' + p.itemASize.toFixed(2) + ' см</b>) — зараховано <b>' + WEEKLY_PRIZES[idx] + ' 🪙</b>';
+      }).join('\n');
+      report += '🍌 <b>Топ по Діках:</b>\n' + dickLines + '\n\n';
+    }
+
+    if (topBoobs.length) {
+      const boobsLines = topBoobs.map((p, idx) => {
+        const mention = p.username ? '@' + p.username : escapeHtml(p.name);
+        return medals[idx] + ' ' + mention + ' (<b>' + p.itemBSize.toFixed(2) + ' см</b>) — зараховано <b>' + WEEKLY_PRIZES[idx] + ' 🪙</b>';
+      }).join('\n');
+      report += '🍒 <b>Топ по Сісях:</b>\n' + boobsLines + '\n\n';
+    }
+
+    report += '🔥 <i>Новий сезон стартував! Починайте ростити знову!</i>';
+
+    try {
+      await sendMessage(chatId, report, { parse_mode: 'HTML' });
+    } catch (error) {
+      console.error('Не вдалося надіслати тижневі підсумки в чат ' + chatId + ':', error?.message || error);
+    }
+
+    await sleep(150);
+  }
+}
+
+function startWeeklySeasonScheduler() {
+  setInterval(async () => {
+    try {
+      const { dateKey, dayOfWeek, hour } = getKyivTimeParts();
+      if (dayOfWeek !== RESET_DAY_OF_WEEK || hour !== RESET_HOUR) return;
+
+      const stateRef = db.collection('config').doc('weeklySeason');
+      const shouldRun = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(stateRef);
+        if (snap.exists && snap.get('lastResetDate') === dateKey) {
+          return false;
+        }
+        tx.set(stateRef, { lastResetDate: dateKey, updatedAt: Date.now() }, { merge: true });
+        return true;
+      });
+
+      if (shouldRun) {
+        console.log('Запуск тижневого підбиття підсумків за ' + dateKey + '...');
+        await processWeeklySeasonForAllChats();
+        console.log('Тижневі підсумки успішно завершено!');
+      }
+    } catch (error) {
+      console.error('Помилка у планувальнику тижневих підсумків:', error);
+    }
+  }, 60_000);
+}
 async function startBot() {
   await npcSystem.initialize();
   await bot.api.deleteWebhook({ drop_pending_updates: true });
   await bot.init();
   await configureCommandMenus();
+  startWeeklySeasonScheduler();
 
   const polling = run(bot, {
     exitOnError: true,
