@@ -2675,3 +2675,44 @@ body,
 .room-controls .btn-exit:hover:not(:disabled) {
   background: rgba(244, 63, 94, 0.2) !important;
 }
+/* ==== Красиві бульбашки реакцій біля аватарів гравців ==== */
+.durak-mp-reaction-bubble {
+  position: absolute !important;
+  z-index: 30 !important;
+  top: 52px !important;
+  left: 50% !important;
+  display: grid !important;
+  width: 44px !important;
+  height: 44px !important;
+  place-items: center !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 50% !important;
+  background: rgba(22, 18, 24, 0.94) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(244, 63, 94, 0.28) !important;
+  font-size: 26px !important;
+  line-height: 1 !important;
+  pointer-events: none !important;
+  animation: durak-bubble-enemy 2.1s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+.durak-mp-reaction-bubble.own {
+  top: auto !important;
+  bottom: 42px !important;
+  animation: durak-bubble-own 2.1s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+@keyframes durak-bubble-enemy {
+  0% { opacity: 0; transform: translate(-50%, -10px) scale(0.45); }
+  14% { opacity: 1; transform: translate(-50%, 4px) scale(1.12); }
+  24% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  80% { opacity: 1; transform: translate(-50%, 6px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, 16px) scale(0.85); }
+}
+
+@keyframes durak-bubble-own {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.45); }
+  14% { opacity: 1; transform: translate(-50%, -4px) scale(1.12); }
+  24% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  80% { opacity: 1; transform: translate(-50%, -8px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -18px) scale(0.85); }
+}
