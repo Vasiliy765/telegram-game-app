@@ -1536,12 +1536,22 @@ async function playItemGrowth({
     const minutes = minutesLeft % 60;
     await sendMessage(
       chat.id,
-      ⏳ <b>${userName}</b>, наступна спроба буде доступна через ${hours} год ${minutes} хв! 
-        + Поточний результат у цьому чаті: <b>${result.currentSize.toFixed(2)} см</b>.,
+      '⏳ <b>' + userName + '</b>, наступна спроба буде доступна через ' + hours + ' год ' + minutes + ' хв! '
+        + 'Поточний результат у цьому чаті: <b>' + result.currentSize.toFixed(2) + ' см</b>.',
       { parse_mode: 'HTML' },
     );
     return;
   }
+
+  const changeText = delta > 0 ? increaseText : decreaseText;
+  const change = Math.abs(delta);
+  await sendMessage(
+    chat.id,
+    '<b>' + userName + '</b>, ' + changeText + ' на <b>' + change.toFixed(2) + ' см</b>\n'
+      + measurementText + ' <b>' + result.newSize.toFixed(2) + ' см</b>',
+    { parse_mode: 'HTML' },
+  );
+}
 
   const changeText = delta > 0 ? increaseText : decreaseText;
   const change = Math.abs(delta);
